@@ -26,6 +26,17 @@ From **3D preview → Trajectories**, [check camera motion or compare two recons
 
 If your archive and processing drive are separate, [configure storage](docs/storage.md) and preview all four directories before starting a run. Existing direct-path commands work unchanged when no profile is selected.
 
+## How the projects fit together
+
+OpenExploration brings field documentation, games and research together around one question. How can we explore places we may never visit and understand the evidence behind what we see?
+
+**CaveFlow**, the toolkit in this repository, turns field observations into maps and 3D reconstructions that people can inspect. We plan to develop two exploration games in parallel as part of OpenExploration.
+
+- **[Speleonaut](https://github.com/twosharprocks/Speleonaut)** will let players explore underwater caves in VR or on desktop. Researchers could compare simulated cave formation with reconstructions made in CaveFlow from surveys cleared for that use.
+- **[Chrononaut](https://github.com/twosharprocks/Chrononaut)** takes exploration into space. Its prototypes let players plan journeys and see how travel time, ageing and the arrival of messages depend on the route they take.
+
+Both projects aim to make clear what was measured, what was reconstructed and what was simulated. Our first proposed joint VR study asks how people judge scale and orientation in a submerged chamber and a rotating space habitat.
+
 ## Choose a workflow
 
 | Starting point | Guide |
