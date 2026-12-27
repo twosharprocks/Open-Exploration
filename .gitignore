@@ -16,6 +16,7 @@
 !/tools/camera_distances.py
 !/tools/measure_photo_pairs.py
 !/tools/refine_measure.py
+!/tools/local_review.py
 !/checks/installed.py
 !/checks/desktop.py
 !/tests/test_*.py

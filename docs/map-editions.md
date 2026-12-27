@@ -1,5 +1,7 @@
 # A2 map editions
 
+For planned GIS review alongside the print workflow, see the [optional QGIS proposal](qgis.md).
+
 Use one reviewed, metric, north-up cave model for both sheets. No network service, AI, external PDF editor or earlier PDF is required. Keep artwork and site data outside this repository. A map export does not modify your model or grant permission to publish it.
 
 | Recipe style | Output in a new folder |

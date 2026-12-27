@@ -280,7 +280,8 @@ def _prepare(info, layout, fresh, reconstruction=None, *, review=False):
         old = _read(directory/"state.json")
         compatible = old["version"]==__version__ or (review and old["version"] in
                                                     ("0.2.0a5","0.2.0a6","0.2.0a7","0.2.0a8","0.2.0a9",
-                                                     "0.2.0a10","0.2.0a11","0.2.0a12","0.2.0a13"))
+                                                     "0.2.0a10","0.2.0a11","0.2.0a12","0.2.0a13",
+                                                     "0.2.0a14","0.3.0.dev0"))
         if not compatible or any(old[k] != state[k] for k in ("project_sha256","snapshot","number","output")):
             raise ValueError("Project, inputs, version or storage changed.")
         if old.get("pilots")!=cfg:

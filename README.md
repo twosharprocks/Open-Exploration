@@ -1,10 +1,12 @@
 # OpenExploration • CaveFlow
 
-**New in this preview** · [Design an A2 plan or save an offline 3D viewer](docs/presentation.md) from **3D preview → Share & map**. Try the full workflow with Lantern Hall before using field material.
+**New in this preview** · [Reconstruct an underwater photo sequence](docs/sequence.md), [investigate missing views](docs/sequence-audit.md) and [test joins](docs/component-network.md) using the scientific Python installation.
 
 Take survey shots, a laser export or a set of overlapping photographs through to a **3D model and a printable plan and elevation**. Work locally. No AI service, account, GIS server or paid processing software is required for the examples.
 
-**0.2.0a14 • experimental alpha • [MIT](LICENSE)**. Start with one surveyed loop or a single room. Review every fit before combining observations. Use these models and maps for documentation only. Do not use them for navigation.
+**0.3.0a1 • experimental alpha • [MIT](LICENSE)**. Start with one surveyed loop or a single room. Review every fit before combining observations. Use these models and maps for documentation only. Do not use them for navigation.
+
+The new scientific tools run from the command line. They keep local reconstructions separate when the evidence for a join is weak. For the desktop workflow, [design an A2 plan or save an offline 3D viewer](docs/presentation.md) from **3D preview → Share & map**.
 
 **[Try the standalone desktop and Lantern Hall](docs/standalone.md)**. Choose **Project → Explore demo cave** to inspect a synthetic survey, introduce a bad shot and export two maps and models. Portable builds are experimental.
 

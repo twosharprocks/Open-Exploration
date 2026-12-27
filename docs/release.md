@@ -1,4 +1,4 @@
-# Experimental alpha 0.2.0a14
+# Experimental alpha 0.3.0a1
 
 OpenExploration is a local toolkit for turning observations into reviewable cave maps and 3D models. CaveFlow is its Python application. The source is available under the [MIT licence](../LICENSE). The [first run](../README.md#first-run) uses synthetic observations. No field data, cloud account or AI service is required.
 
@@ -13,9 +13,11 @@ Open **Explore demo cave** in the [desktop application](standalone.md). Save a p
 
 ## Changes in this build
 
-- Detect temporary survey plates across registered views. Review the leading crops and triangulate a fixed plate centre for matching.
-- Inspect the four edges, omitted photographs, relative scales and metric discrepancies. A plate check leaves original geometry untouched.
-- Select a separate camera component when working files and outputs live in different directories.
+- Build [sparse underwater reconstructions](sequence.md) from original photographs. Select a short interval directly in a larger photo directory.
+- Compare independently reconstructed camera streams, run local bundle adjustment and [check different routes through a network](component-network.md).
+- [Audit missing photographs](sequence-audit.md), [try a second camera](sequence-gap.md) and check for [foreground obstruction](visibility.md). Preserve gaps when repeated fits fail independent checks.
+- These experiments use the Python command line. Install the features extra and a separate COLMAP executable for full photographic work. The desktop demo still runs offline without them.
+- Keep previous projects and run folders. Review completed outputs from earlier versions where compatible. Start a fresh processing run for this version.
 
 ## Compatibility and limits
 

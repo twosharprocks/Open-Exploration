@@ -15,7 +15,7 @@ For a quick camera test with the tags extra, run `python -m caveflow tags practi
 
 | Symptom | What to check |
 |---|---|
-| The demo command is missing | Run `python -m caveflow --version` in the environment that installed 0.2.0a12. To check the wheel, run outside the checkout. |
+| The demo command is missing | Run `python -m caveflow --version` in the environment that installed this alpha. To check the wheel, run outside the checkout. |
 | A desktop window does not open | Use `python -m caveflow doctor` to check the selected Python environment and Tcl/Tk. See [project preparation](projects.md) for terminal alternatives. |
 | The destination exists | Choose a fresh name. Keep the previous folder and its diagnostic files. |
 | A source or volume is unavailable | Check `python -m caveflow paths` if you set `CAVEFLOW_CONFIG`. For an isolated example, open a clean shell without that variable. |
