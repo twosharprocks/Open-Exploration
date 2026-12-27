@@ -57,6 +57,7 @@ def run(target):
          "--add-data",str(licences)+os.pathsep+"notices",
          "--collect-data","caveflow","--collect-data","reportlab",
          "--hidden-import","caveflow.samples.floor","--hidden-import","scipy.spatial",
+         "--hidden-import","scipy.sparse.csgraph",
          "--hidden-import","lz4.frame","--hidden-import","cv2","--copy-metadata","lz4"]
     if system=="Linux":
         # Pillow's native Tk bridge imports this helper dynamically on Linux.

@@ -1,4 +1,4 @@
-# Experimental alpha 0.3.0a1
+# Experimental alpha 0.3.0a2
 
 OpenExploration is a local toolkit for turning observations into reviewable cave maps and 3D models. CaveFlow is its Python application. The source is available under the [MIT licence](../LICENSE). The [first run](../README.md#first-run) uses synthetic observations. No field data, cloud account or AI service is required.
 
@@ -13,10 +13,10 @@ Open **Explore demo cave** in the [desktop application](standalone.md). Save a p
 
 ## Changes in this build
 
-- Build [sparse underwater reconstructions](sequence.md) from original photographs. Select a short interval directly in a larger photo directory.
-- Compare independently reconstructed camera streams, run local bundle adjustment and [check different routes through a network](component-network.md).
-- [Audit missing photographs](sequence-audit.md), [try a second camera](sequence-gap.md) and check for [foreground obstruction](visibility.md). Preserve gaps when repeated fits fail independent checks.
-- These experiments use the Python command line. Install the features extra and a separate COLMAP executable for full photographic work. The desktop demo still runs offline without them.
+- Use [Check features](natural-features.md) to find weak coverage in registered photographs and see which other views share reliable features. The optional Python pose trials use independent feature subsets before recommending manual review.
+- [Inspect camera trajectories](trajectory-review.md) from one model or compare two solutions. Review unusual turns, changes of scale and position discrepancies.
+- Use the [checked surface workflow](checked-surface.md) to compare a coloured mesh with a depth support view. Guided stereo needs a compatible NVIDIA GPU and external COLMAP. Existing sparse models can be reviewed without either.
+- [Survey plate processing](plate-adjustment.md) is off by default. Choose detection alone or test a separate measured adjustment with reserved checks. Field validation is still needed.
 - Keep previous projects and run folders. Review completed outputs from earlier versions where compatible. Start a fresh processing run for this version.
 
 ## Compatibility and limits

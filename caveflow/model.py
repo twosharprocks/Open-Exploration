@@ -91,7 +91,7 @@ def read_ply(path, *, max_vertices=3_000_000, max_faces=2_000_000):
     return xyz, rgb, faces
 
 
-def glb(path, xyz, rgb, indices, mode):
+def glb(path, xyz, rgb, indices, mode, *, unscaled=False):
     # Z-up to glTF Y-up, local metres
     positions = xyz[:,[0,2,1]].astype("<f4")
     positions[:,2] *= -1
@@ -122,6 +122,8 @@ def glb(path, xyz, rgb, indices, mode):
                materials=[dict(doubleSided=True,extensions={"KHR_materials_unlit":{}})],
                extensionsUsed=["KHR_materials_unlit"], buffers=[dict(byteLength=len(payload))],
                bufferViews=views, accessors=accessors)
+    if unscaled:
+        doc["extras"] = {"caveflow_units":"unscaled"}
     head = json.dumps(doc,allow_nan=False).encode()
     head += b" " * (-len(head)%4)
     with path.open("xb") as out:

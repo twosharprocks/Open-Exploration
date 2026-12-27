@@ -46,8 +46,10 @@ class PhotoWindow:
         head=app.frame(w,PAPER)
         head.pack(fill="x",padx=14,pady=10)
         app.label(head,"Match in photographs",15,INK,True).pack(side="left")
-        from . import tag_ui
-        self.tag_button=app.button(head,"AprilTags…",lambda:tag_ui.open_review(self))
+        def manual_plates():
+            from . import tag_ui
+            tag_ui.open_review(self)
+        self.tag_button=app.button(head,"AprilTags…",manual_plates)
         self.tag_button.pack(side="right",padx=6)
         app.label(head,KEYS[side].upper()+"   /   "+self.ds.title[:26],10,TEAL,True).pack(side="left",padx=14)
         self.editing=app.label(head,"New point",10,DIM)

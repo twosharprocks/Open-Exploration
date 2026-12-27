@@ -183,7 +183,7 @@ def _stage(stage, dest, info, state, layout, progress):
         return f"Files • {files:,}    Folders • {len(info['sources'])}    "+" ".join(warnings[:3]), bool(warnings)
     if kind == "plan":
         report = _read(Path(rows[0]["folder"])/"inspection.json")
-        plan = planning.plan(info, report, doctor.diagnose(info["project"],layout))
+        plan = planning.plan(info, report, doctor.diagnose(info["project"],layout),state["pilots"]["plates"])
         write(dest/"plan.json", plan)
         if plan["blockers"]:
             raise ValueError(" ".join(plan["blockers"]))
@@ -226,6 +226,9 @@ def _stage(stage, dest, info, state, layout, progress):
             exports += 1
     plan = _read(Path(rows[1]["folder"])/"plan.json")
     detail = f"Verified stages • {len(rows)-1}. Separate model/map pairs • {exports}. "
+    checked = sum(r["kind"]=="supported" for r in rows)
+    if checked:
+        detail += f"Depth-checked surfaces • {checked}. See model.html and support.html in each review folder. "
     if any(r["kind"] in pilots.HINTS for r in rows):
         detail += "Reconstruction outputs remain separate. Check tracking, scale and coverage. "
     elif not exports or any(r["kind"] in ("media","bag") for r in rows):
@@ -255,6 +258,19 @@ def _runs(directory):
     return sorted(p for p in directory.iterdir() if re.fullmatch(r"run-\d{6}",p.name)) if directory.exists() else []
 
 
+def last_settings(info):
+    """Carry forward ordinary options without opening old outputs or deployment files."""
+    root, _ = _base(info, None)
+    runs = _runs(root)
+    if runs:
+        try:
+            cfg = _read(runs[-1]/"state.json").get("pilots") or {}
+            return pilots.settings(dict(cfg,plates="off"))
+        except (OSError, ValueError, AttributeError, TypeError):
+            pass
+    return pilots.settings()
+
+
 def _prepare(info, layout, fresh, reconstruction=None, *, review=False):
     root, output = _base(info,layout)
     runs = _runs(root)
@@ -281,10 +297,10 @@ def _prepare(info, layout, fresh, reconstruction=None, *, review=False):
         compatible = old["version"]==__version__ or (review and old["version"] in
                                                     ("0.2.0a5","0.2.0a6","0.2.0a7","0.2.0a8","0.2.0a9",
                                                      "0.2.0a10","0.2.0a11","0.2.0a12","0.2.0a13",
-                                                     "0.2.0a14","0.3.0.dev0"))
+                                                     "0.2.0a14","0.3.0.dev0","0.3.0a1"))
         if not compatible or any(old[k] != state[k] for k in ("project_sha256","snapshot","number","output")):
             raise ValueError("Project, inputs, version or storage changed.")
-        if old.get("pilots")!=cfg:
+        if pilots.settings(old.get("pilots"))!=cfg:
             raise ValueError("Reconstruction settings changed.")
         if len(old["rows"]) != len(rows):
             raise ValueError("Stage list changed.")
@@ -309,6 +325,8 @@ def _prepare(info, layout, fresh, reconstruction=None, *, review=False):
                 break
             try:
                 valid = saved["status"] in ("Passed","Review") and pilots.files(saved["kind"],folder,layout) == saved["files"]
+                if valid and saved["kind"]=="plates":
+                    pilots.verify_records(folder)
             except (OSError, ValueError):
                 valid = False
             if not valid:
@@ -399,7 +417,8 @@ def run(info, layout=None, *, action="status", metric=None, limit=None, fresh=Fa
             row.update(status="Review" if review else "Passed",detail=detail,files=files)
             state["done"] += 1
             complete = state["done"] == len(stages)
-            checkpoint = stage[0]=="sparse" and state["pilots"]["photos"]=="dense"
+            checkpoint = (stage[0] in ("sparse","plates") and state["pilots"]["photos"] in ("dense","checked")
+                          and stages[index+1][0] in ("dense","stereo"))
             stop = complete or checkpoint or action=="next" or pause()
             state["status"] = "Complete" if complete else "Paused" if stop else "Running"
             commit(detail)

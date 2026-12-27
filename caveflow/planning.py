@@ -5,7 +5,7 @@ from .project import KINDS, MEDIA
 GIB = 2**30
 
 
-def plan(project, inspection, system):
+def plan(project, inspection, system, plates="off"):
     rows = inspection["sources"]
     kinds = set().union(*(r["types"] for r in rows))
     images = [r for r in rows if set(r["types"]) & {"x4","x5","360","photo","video"}]
@@ -29,10 +29,8 @@ def plan(project, inspection, system):
     if kinds & {"survey","mnemo","subsurface","tags"}:
         if kinds & {"survey","mnemo"}:
             steps.append("Check station identities, metres, north and depth datum. Convert to shot CSV, adjust loops and withhold independent spans.")
-        if "tags" in kinds:
-            steps.append("Check tag family, measured dimensions, placement and recovery. Use only stable targets for scale.")
-            if images or "drone" in kinds:
-                required.add("OpenCV")
+        if "tags" in kinds and plates=="off":
+            steps.append("Survey plates are off. Registry files alone never enable detection.")
         if "subsurface" in kinds:
             steps.append("Review dive times, time zones and depth corrections. Align the dive profile separately to each recording.")
     if has_scan:
@@ -55,11 +53,17 @@ def plan(project, inspection, system):
         else:
             steps.append("Keep dry imagery for reference and detail. Obtain a controlled laser or surveyed reference before accepting dry geometry.")
     if wet:
+        if plates!="off":
+            required.update(("OpenCV","AprilTags"))
+            steps.append("Inspect AprilTag detections in registered underwater photographs.")
+            if plates=="adjust":
+                required.add("SciPy")
+                steps.append("Check fixed placements and independent check plates before accepting any adjustment.")
         # The guided sparse path uses COLMAP's executable and our binary reader.
         required.add("COLMAP")
         steps.append("Use a small calibrated underwater photo pilot. Check fixed rocks from both passes, scale, held-out depth and loop closure before dense processing.")
         steps.append("Check GPU support and measure pilot storage. Reconstruct overlapping sections and compare seams against withheld views.")
-        if not kinds & {"mnemo","survey","tags"}:
+        if not kinds & {"mnemo","survey"}:
             steps.append("Provide measured scale and independent control. Keep the camera model unscaled until verified.")
         if dry or has_scan or "drone" in kinds:
             steps.append("Keep dry and underwater models separate until an independent waterline tie and heading check agree.")

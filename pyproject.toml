@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "openexploration-caveflow"
-version = "0.3.0a1"
+version = "0.3.0a2"
 description = "Local cave survey adjustment, model export and review sheets"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -27,8 +27,8 @@ caveflow = "caveflow.__main__:main"
 caveflow-launcher = "caveflow.launcher:main"
 
 [project.urls]
-Repository = "https://github.com/twosharprocks/OpenExploration"
-Issues = "https://github.com/twosharprocks/OpenExploration/issues"
+Repository = "https://github.com/twosharprocks/Open-Exploration"
+Issues = "https://github.com/twosharprocks/Open-Exploration/issues"
 
 [tool.setuptools]
 packages = ["caveflow", "caveflow.blender_tools", "caveflow.samples"]

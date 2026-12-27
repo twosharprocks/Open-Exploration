@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 
 
-def views(model, *, with_camera=False):
+def views(model, *, with_camera=False, observations=None):
     """Read registered poses and tracks, optionally including their camera IDs."""
     result = {}
     with (Path(model)/"images.bin").open("rb") as stream:
@@ -29,6 +29,8 @@ def views(model, *, with_camera=False):
             matches = np.fromfile(stream,dtype=[("xy","<f8",2),("point","<i8")],count=n)
             if len(matches)!=n:
                 raise ValueError("Truncated feature block")
+            if observations is not None:
+                observations[name]=matches[matches["point"]>=0]
             view = (info[1:8],set(matches["point"][matches["point"]>=0].tolist()))
             result[name] = view + (info[8],) if with_camera else view
         if stream.read(1) or not result:

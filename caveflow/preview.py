@@ -65,11 +65,20 @@ def catalog(info,layout=None):
             sparse=pilots.work(folder,kind,layout)/"sparse"/"models"
             for p in sorted((folder/"sparse").glob("*.ply")):
                 add("Sparse "+p.stem,kind,p,sparse/p.stem)
-        elif kind=="dense" and sparse:
-            models=list(sparse.iterdir())
+        elif kind=="plates" and pilots.read(folder,"decision.json")["use_candidate"]:
+            sparse=folder/"candidate"
+            add("Plate-scaled points","plate-scale",sparse/"plate-scale.glb")
+        elif kind=="supported":
+            if (folder/"review"/"plate-scale.glb").is_file():
+                add("Plate-scaled surface","plate-scale",folder/"review"/"plate-scale.glb")
+            for label,name in (("Checked surface","model"),("Depth support","support")):
+                add(label,kind,folder/"review"/(name+".glb"))
+        elif kind in ("dense","stereo") and sparse:
+            models=[sparse/"model"] if sparse.name=="candidate" else list(sparse.iterdir())
             if len(models)!=1:
                 raise ValueError("Ambiguous dense camera group")
-            root=folder if layout else folder/"dense"/"480"
+            root=(pilots.work(folder,kind,layout)/"dense"/"960" if kind=="stereo"
+                  else folder if layout else folder/"dense"/"480")
             add("Fused points","fused",root/"fused.ply",models[0])
             add("Triangle mesh","mesh",root/"mesh.ply",models[0])
     return choices
@@ -106,6 +115,9 @@ def read_export(path):
         raise ValueError("Invalid export geometry")
     rgb=np.rint(255*np.where(c<=.0031308,12.92*c,1.055*c**(1/2.4)-.055)).clip(0,255).astype("u1")
     result=Scene(xyz,rgb,note="Local export · Z up")
+    if doc.get("extras",{}).get("caveflow_units")=="unscaled":
+        result.units="units"
+        result.note="Local export · unscaled"
     if p["mode"]:
         ids=array(p["indices"],"SCALAR")
         if ids.max()>=len(xyz):
@@ -154,6 +166,12 @@ def load(item):
         return example()
     if path.suffix.lower()==".glb":
         result=read_export(path)
+        if kind=="plate-scale":
+            result.note="Plate scale · local metres · axes unverified"
+        if kind=="supported":
+            result.units="units"
+            result.note=("Depth views · orange 2 · blue 3–5 · green 6 or more" if path.stem=="support"
+                         else "Depth-checked surface · local units · inspect openings")
         if kind=="survey":
             report=pilots.read(path.parent,"run.json")
             with (path.parent/"stations.csv").open(encoding="utf8",newline="") as f:

@@ -13,11 +13,16 @@ Keep restarts separate until independently checked. Validate timestamped onboard
 
 ## Underwater photos
 
+[Survey plates / AprilTags](plate-adjustment.md) defaults to **Off**. Keep this setting for ordinary photographs. Opting in adds a review stage between registration and stereo. Dense runs then pause after that review.
+
+New sparse registrations include a [natural feature report](natural-features.md) for each component. Review weak areas and the proposed overlapping photos before running stereo.
+
 1. Add **Camera photos / Underwater**. Each folder should contain only 5–200 distinct overlapping JPEG or PNG views with the same dimensions and orientation. Use one lens setting across selected folders. Split incompatible calibrations into separate projects. Prepare perspective views from raw 360 imagery first. The screen rejects 2:1 images as possible panoramas.
 2. Check **Software** for the scientific dependencies and the COLMAP 4.2 executable. **Sparse** uses CPU feature extraction, exhaustive matching and mapping with two threads. Start small. Use the calibration field order shown for your camera. Enter intrinsics in pixels at the actual input resolution. Supplied intrinsics remain fixed.
 3. Review registration counts, missing views, tracks, the individual component PLY files and `colmap.log`. The parent folder contains `registration.json`. With a storage profile, `sparse/run.json` points to the workspace. Check independent rocks, camera order and loop consistency. All components are unscaled.
-4. **Sparse + dense** accepts 5–24 views per folder. Even **Run all** pauses after each sparse registration. Inspect it, then select **Resume** for the 480 px stereo test on NVIDIA GPU 0. This requires a CUDA-enabled COLMAP build. Only a single component containing every original photo can proceed. The pilot verifies camera poses and depth maps, fuses points and checks for nonempty mesh faces. Compare `fused.ply` against `mesh.ply` for unsupported faces over openings.
-5. Establish independent scale and controls before metric exports or [coverage recovery](recovery.md). A successful pilot never joins underwater components to Raven automatically.
+4. **Dense 480** and **Checked surface 960** accept 5–24 views per folder. Even **Run all** pauses after each sparse registration. Check the trajectory and inspect stationary features, then select **Resume** only if the fit holds. Both use CUDA-enabled COLMAP on NVIDIA GPU 0. Only one component containing every original photo can proceed. The dense stage verifies poses, calculates depth maps, fuses points and checks for nonempty faces. Compare `fused.ply` against `mesh.ply` for unsupported faces across openings.
+5. **Checked surface 960** adds a resumable [surface review and export](checked-surface.md) after stereo. Select **Check depth support and export → View in 3D**. Compare the surface with its support view and the raw mesh. Existing sparse and 480 px runs retain their original stages.
+6. Establish independent scale and controls before metric exports or [coverage recovery](recovery.md). A successful pilot never joins underwater components to Raven automatically.
 
 ## Inspect before continuing
 

@@ -103,6 +103,17 @@ def compare(plates,metric):
     return median
 
 
+def spread(plates):
+    """Flag a range that a median-centred per-plate check can miss."""
+    values = sorted((p["m_per_unit"],key) for key,p in plates.items() if "m_per_unit" in p)
+    if len(values)<2:
+        return None
+    lo,hi = values[0],values[-1]
+    delta = float(100*(hi[0]/lo[0]-1))
+    return dict(count=len(values),low=lo[1],high=hi[1],range_pct=delta,
+                review=delta>2,threshold_pct=2)
+
+
 def transfer(report,key):
     item=report["plates"][key]
     if report["synthetic"] or item["status"] not in ("Tie only","Measured"):
@@ -141,7 +152,8 @@ def scan(group,reg,log,metric,progress=lambda i,n: None):
                 except ValueError as e:
                     issue=str(e)
             if issue:
-                excluded.append(dict(photo=name,id=k,reason=issue))
+                excluded.append(dict(photo=name,id=k,reason=issue,
+                                     corners=[[float(row[f"c{j}_{a}"]+.5) for a in "xy"] for j in range(4)]))
             else:
                 item["views"][name]=dict(pixel=uv,corners=corners,min_side_px=row["min_side_px"])
     progress(len(group.frames),2*len(group.frames))
@@ -156,7 +168,7 @@ def scan(group,reg,log,metric,progress=lambda i,n: None):
     median=compare(plates,metric)
     group.verify(group.frames,lambda i,n: progress(n+i,2*n))
     group.verify([])
-    return dict(plates=plates,excluded=excluded,median_m_per_unit=median,
+    return dict(plates=plates,excluded=excluded,median_m_per_unit=median,scale_spread=spread(plates),
                 metric=metric,opencv=cv.__version__,registration=list(group.files.values()),
                 originals=group.hashes,account=log)
 
@@ -210,4 +222,7 @@ def command(args,out,meta):
                 detected=len(report["plates"]),opencv=report["opencv"])
     for name,item in sorted(report["plates"].items()):
         print(name,item["status"],item.get("reason",""),item.get("m_per_unit",""))
+    gap=report.get("scale_spread")
+    if gap and gap["review"]:
+        print(f"Review scale range {gap['range_pct']:.2f}% between {gap['low']} and {gap['high']}. Check stability and scale independently.")
     return 0

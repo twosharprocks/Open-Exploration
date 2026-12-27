@@ -187,12 +187,13 @@ class Guided:
         done=state["done"]
         status=state["status"]
         count=sum(r["status"]=="Review" for r in rows)
-        self.caption.config(text=f"Revision {self.app.loaded['revision']}    /    Run {state['number']}")
+        plates=state["pilots"].get("plates","off")
+        self.caption.config(text=f"Run {state['number']}   /   Plates {plates}")
         title=status
         if status=="Complete":
             title="Guided stages complete" if any(r["kind"] in ("survey","surface","preview","sparse") for r in rows) else "Input checks complete"
-        if status=="Paused" and rows[done]["kind"]=="dense":
-            title="Review sparse fit before GPU stereo"
+        if status=="Paused" and rows[done]["kind"] in ("dense","stereo"):
+            title="Review plates and sparse fit before stereo" if rows[done-1]["kind"]=="plates" else "Review sparse fit before GPU stereo"
         self.result.config(text=title+("    •    "+str(count)+" for review" if count else ""),
                            fg=WARN if status in ("Stopped","Changed","Retry","Interrupted") else TEAL)
         self.amount.config(text=f"{done} of {len(rows)} stages    /    {done/len(rows):.0%}")
@@ -236,19 +237,22 @@ class Guided:
         camera=tk.StringVar(win,value=cfg["camera"])
         params=tk.StringVar(win,value=cfg["params"])
         reserve=tk.StringVar(win,value=f"{cfg['reserve_gib']:g}")
+        mode=tk.StringVar(win,value=cfg["plates"])
+        records={key:tk.StringVar(win,value=cfg[key]) for key in
+                 ("plate_registry","plate_log","deployment","withhold")}
         tk.Checkbutton(box,text="Track Raven scans in both directions",variable=raven,
                        font=(FONT,11,"bold"),bg=WHITE,fg=INK).pack(anchor="w")
         label("One local preview per IMU and laser bag. Camera bags stay indexed. No automatic joins.")
         label("Underwater photogrammetry",True)
         line=app.frame(box)
         line.pack(fill="x")
-        for key,text in zip(pilots.MODES,("Off","Sparse · CPU","Sparse + dense · GPU")):
+        for key,text in zip(pilots.MODES,("Off","Sparse","Dense 480","Checked surface 960")):
             tk.Radiobutton(line,text=text,value=key,variable=photos,bg=WHITE,fg=INK,
-                           state="disabled" if key=="dense" and sys.platform=="darwin" else "normal",
+                           state="disabled" if key in ("dense","checked") and sys.platform=="darwin" else "normal",
                            font=(FONT,10)).pack(side="left",padx=(0,10))
         label("Use Camera photos / Underwater with 5–200 perspective views per folder and one lens setting. "+
               ("Dense stereo needs NVIDIA CUDA. On Mac, use Sparse and preview existing meshes." if sys.platform=="darwin"
-               else "Dense uses 5–24 views, requires NVIDIA CUDA and pauses for review."))
+               else "Both GPU modes use 5–24 views and pause for review. Checked surface needs SciPy and exports a model and support map."))
         label("Camera model and parameters",True)
         line=app.frame(box)
         line.pack(fill="x",pady=4)
@@ -257,8 +261,76 @@ class Guided:
         values=ttk.Entry(line,textvariable=params,width=34)
         values.pack(side="left",fill="x",expand=True)
         hint=label("")
+        line=app.frame(box)
+        line.pack(fill="x",pady=(9,0))
+        app.label(line,"Survey plates / AprilTags",10,INK,True).pack(side="left")
+        options={"off":"Off","detect":"Detect only","adjust":"Adjust with checks"}
+        def configure_plates():
+            from tkinter import filedialog
+            dialog=tk.Toplevel(win,bg=WHITE)
+            dialog.title("Optional survey plates")
+            dialog.transient(win)
+            panel=app.frame(dialog)
+            panel.pack(padx=20,pady=15)
+            choice=tk.StringVar(dialog,value=mode.get())
+            fields={key:tk.StringVar(dialog,value=value.get()) for key,value in records.items()}
+            for key,title in options.items():
+                tk.Radiobutton(panel,text=title,variable=choice,value=key,fg=INK,bg=WHITE,
+                               font=(FONT,11)).pack(anchor="w")
+            explanation=app.label(panel,"Off skips all automatic detection. Detect only records IDs and views. "
+                      "Adjustment needs fixed measured plates and two independent checks. "
+                      "A passing copy is used for stereo after review.",10,DIM)
+            explanation.config(wraplength=450,justify="left")
+            explanation.pack(fill="x",pady=8)
+            controls=[]
+            def choose(k):
+                path=filedialog.askopenfilename(parent=dialog,title="Choose CSV",filetypes=[("CSV","*.csv")])
+                if path:
+                    fields[k].set(path)
+            for k,name in zip(fields,("Registry CSV","Placement log CSV","Deployment ID","Check IDs (OE-004,OE-007)")):
+                row=app.frame(panel)
+                row.pack(fill="x",pady=3)
+                app.label(row,name,10,INK).pack(side="left")
+                if k.startswith("plate_"):
+                    button=app.button(row,"Choose",lambda key=k:choose(key))
+                    button.pack(side="right")
+                    controls.append(button)
+                entry=ttk.Entry(row,textvariable=fields[k],width=25)
+                entry.pack(side="right",padx=6)
+                controls.append(entry)
+            def enable(*_):
+                for widget in controls:
+                    widget.config(state="normal" if choice.get()=="adjust" else "disabled")
+            choice.trace_add("write",enable)
+            enable()
+            err=app.label(panel,"",9,WARN)
+            err.pack(fill="x")
+            def close():
+                dialog.destroy()
+                win.grab_set()
+            def save():
+                try:
+                    selected=pilots.settings(dict(photos=photos.get(),plates=choice.get(),
+                        **{k:v.get() for k,v in fields.items()}))
+                except ValueError as exc:
+                    err.config(text=str(exc))
+                    return
+                mode.set(choice.get())
+                for k,v in records.items():
+                    v.set(selected[k])
+                plate_button.config(text=options[mode.get()]+"…")
+                close()
+            dialog.protocol("WM_DELETE_WINDOW",close)
+            app.button(panel,"Use settings",save,TEAL,WHITE).pack(side="right")
+            app.button(panel,"Cancel",close).pack(side="right",padx=8)
+            dialog.grab_set()
+        plate_button=app.button(line,options[mode.get()]+"…",configure_plates)
+        plate_button.pack(side="right")
         def changed(*_):
             enabled=photos.get()!="off"
+            if not enabled:
+                mode.set("off")
+            plate_button.config(state="normal" if enabled else "disabled",text=options[mode.get()]+"…")
             lens.config(state="readonly" if enabled else "disabled")
             values.config(state="normal" if enabled else "disabled")
             hint.config(text={"SIMPLE_RADIAL":"f,cx,cy,k   ·   Leave blank to estimate",
@@ -278,7 +350,8 @@ class Guided:
         def apply():
             try:
                 requested=pilots.settings(dict(raven=raven.get(),photos=photos.get(),camera=camera.get(),
-                                               params=params.get(),reserve_gib=reserve.get()))
+                                               params=params.get(),reserve_gib=reserve.get(),plates=mode.get(),
+                                               **{k:v.get() for k,v in records.items()}))
             except ValueError as exc:
                 error.config(text=str(exc))
                 return

@@ -1,12 +1,12 @@
 # OpenExploration • CaveFlow
 
-**New in this preview** · [Reconstruct an underwater photo sequence](docs/sequence.md), [investigate missing views](docs/sequence-audit.md) and [test joins](docs/component-network.md) using the scientific Python installation.
+**New in this preview** · [Find photographs with weak overlap](docs/natural-features.md), [compare camera trajectories](docs/trajectory-review.md) and [inspect the depth support for reconstructed surfaces](docs/checked-surface.md). Ordinary photographs are the default. No targets are required.
 
 Take survey shots, a laser export or a set of overlapping photographs through to a **3D model and a printable plan and elevation**. Work locally. No AI service, account, GIS server or paid processing software is required for the examples.
 
-**0.3.0a1 • experimental alpha • [MIT](LICENSE)**. Start with one surveyed loop or a single room. Review every fit before combining observations. Use these models and maps for documentation only. Do not use them for navigation.
+**0.3.0a2 • experimental alpha • [MIT](LICENSE)**. Start with one surveyed loop or a single room. Review every fit before combining observations. Use these models and maps for documentation only. Do not use them for navigation.
 
-The new scientific tools run from the command line. They keep local reconstructions separate when the evidence for a join is weak. For the desktop workflow, [design an A2 plan or save an offline 3D viewer](docs/presentation.md) from **3D preview → Share & map**.
+From **3D preview → Trajectories**, [check camera motion or compare two reconstructions](docs/trajectory-review.md) in the development version. The same checks run from the command line. Keep local reconstructions separate when the evidence for a join is weak. [Design an A2 plan or save an offline 3D viewer](docs/presentation.md) from **3D preview → Share & map**.
 
 **[Try the standalone desktop and Lantern Hall](docs/standalone.md)**. Choose **Project → Explore demo cave** to inspect a synthetic survey, introduce a bad shot and export two maps and models. Portable builds are experimental.
 
@@ -15,6 +15,8 @@ The new scientific tools run from the command line. They keep local reconstructi
 **[Match control points](docs/matching.md)** to align rocks, stations and survey targets in two 3D datasets. Compare the original and corrected positions, test independent points and export a separate aligned copy.
 
 **[Match original photographs](docs/photo-points.md)** to mark a rock once, find the best alternative views and triangulate the observations you confirm.
+
+**[Survey plates are optional](docs/plate-adjustment.md)** and default to Off. Use ordinary photographs without any markers. For future marked trips, choose detection alone or test a measured correction against independent checks.
 
 **[Check scale with AprilTags](docs/tags.md#check-registered-plates)** in registered photographs. Try the built-in three-plate test to see how a print error affects a reconstruction. Read the [alpha release notes](docs/release.md) for scope, limitations and feedback.
 
@@ -60,6 +62,7 @@ If your archive and processing drive are separate, [configure storage](docs/stor
 | Overlapping photos | [Photo pilot](docs/photographs.md) | CPU sparse reconstruction with external COLMAP, then control and export |
 | A component with suspected drift | [Drift trial](docs/drift.md) | Refit camera poses on a copy and check omitted tracks before dense processing |
 | An accepted COLMAP component | [Dense comparison](docs/dense.md) | Controlled GPU trials with fixed camera poses and optional surface validation in Blender |
+| An underwater stereo workspace | [Checked surface](docs/checked-surface.md) | Filter inferred faces and export a colour model and a depth support view |
 | A registered underwater loop | [Overlapping sections](docs/whole.md) | Shared stereo, checked overlaps, local metric GLB and supported triangle PLY |
 | Two sets of camera poses | [Check a return](docs/visit.md) | Withhold entire capture groups and compare position and orientation |
 | A dense section with gaps or suspect faces | [Surface trials](docs/surface-trials.md) | Compare resolution, add complementary views and retain faces supported by depth samples |

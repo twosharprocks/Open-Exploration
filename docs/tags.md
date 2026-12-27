@@ -1,5 +1,7 @@
 # Temporary survey plates • OE-001 to OE-010
 
+**No plates in your images?** Leave **Survey plates / AprilTags** set to **Off**. The manual checks here are optional. See [guided plate processing](plate-adjustment.md) for detection and experimental adjustment on a separate copy.
+
 This kit uses ten AprilTag tag36h11 patterns, numbered 1 to 10. Each plate has a permanent inventory ID and a temporary placement. Give the trip a new deployment ID. After removal or repositioning, never assume the same plate represents the same place. Use this for recording observations only. Follow site permissions and recovery procedures. Keep survey targets distinct from navigation markers and clear of guideline use. The template describes plate geometry only.
 
 ## Print and mount
@@ -94,6 +96,12 @@ The detector screens short edges below 40 px, duplicates, badly printed plates a
 **m / unit** averages the measured width and height in metres divided by their respective reconstructed spans. **vs peers** compares that factor to the median of the other measured plates. **vs metre** compares reconstructed size to measured size when the model is metric. Percent signs have opposite interpretations for size and correction factor. One plate cannot reveal drift. With two, a scale ratio over 1.05 flags both. With three or more, a factor more than 5% from the whole-group median triggers review. Metric size errors above 5% also trigger review. The median includes flagged values and is diagnostic only. A bad plate can skew the peer column. Compare the physical locations and look for repeated differences across several plates.
 
 These thresholds are screening heuristics, separate from the surface coverage stopping rule. Measurement uncertainty is recorded without propagating it into a confidence interval. Camera errors can be correlated across the whole group. The review never rescales or moves the model.
+
+## Detect gradual changes
+
+The development version also reports the highest and lowest measured scale factors by plate ID. A range over 2% (100 × maximum / minimum − 100) prompts inspection. The mean location or ordering of plates is unknown to this check. A range warning does not identify a faulty plate or authorise rescaling. It can pick up gradual drift that stays within 5% of the median everywhere. One oblique, poorly measured or moving plate can also trigger it. A common calibration bias can escape it entirely. Check several physical controls against independent longer spans. The JSON field is `scale_spread`, empty when fewer than two measured scales are available.
+
+From source, run `python -m examples.plate_precision simulation.json` to test synthetic corner measurements through the actual plate triangulation code. This exercise uses a 64 mm target, known poses, pinhole projection, varying translation, a 40 px screen, one shared dimension error per plate and independent corner noise. It bypasses image detection and excludes underwater refraction, housing distortion and camera drift. Errors are conditional on passing the geometric checks. Count failures alongside the error percentiles.
 
 ## References
 

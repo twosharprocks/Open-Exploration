@@ -152,7 +152,11 @@ class Review:
             text+=f"   /   Median {doc['median_m_per_unit']:.5f} m per model unit"
         if doc["account"]["outstanding"]:
             text+="   /   Recovery outstanding in log"
-        self.info.config(text=text)
+        gap=doc.get("scale_spread")
+        warn=gap and gap["review"]
+        if gap:
+            text+=f"\n{'Review scale range' if warn else 'Scale range'} {gap['range_pct']:.2f}%   ·   {gap['low']} to {gap['high']}"
+        self.info.config(text=text,fg=WARN if warn else INK)
         for k,q in sorted(plates.items()):
             def value(field,fmt):
                 return format(q[field],fmt) if field in q else "—"

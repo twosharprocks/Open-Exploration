@@ -34,6 +34,8 @@ class Preview:
         app.button(head,"Share & map",self.present).pack(side="right")
         app.button(head,"Match points",lambda:app.show("Match points",self.items[self.list.current()]
                    if self.items and self.list.current()>=0 else None),TEAL,WHITE).pack(side="right",padx=(0,6))
+        self.trajectory_button=app.button(head,"Trajectories",self.trajectories,PAPER)
+        self.trajectory_button.pack(side="right")
         self.open=app.button(head,"Open PLY or GLB",self.browse)
         self.open.pack(side="right",padx=8)
         self.list=ttk.Combobox(head,state="readonly",width=24,font=(FONT,10))
@@ -95,6 +97,10 @@ class Preview:
         self.list.config(values=[EXAMPLE[0]])
         self.list.current(0)
 
+    def trajectories(self):
+        from .trajectory_ui import Trajectories
+        return Trajectories(self.app)
+
     def show(self,preferred=None):
         if self.app.busy:
             return
@@ -117,6 +123,8 @@ class Preview:
             self.items=items+[EXAMPLE]
             self.list.config(values=[it[0] for it in self.items],state="readonly")
             target=next((i for i,it in enumerate(items) if it[0].startswith(str(preferred)+" ")),None)
+            if target is None and items and items[-1][1]=="supported":
+                target=len(items)-2
             self.list.current(target if target is not None else max(0,len(items)-1))
             self.load(warning=warning)
         app.launch("Verifying saved results…",work,done)

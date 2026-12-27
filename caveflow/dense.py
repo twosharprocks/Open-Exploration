@@ -113,8 +113,11 @@ def trial(args, storage=None, progress=None):
         missing=[n for n in names if not (target/"stereo/depth_maps"/(n+".photometric.bin")).is_file()]
         if missing:
             raise ValueError(f"Missing depth maps {missing}. Preserve this failed trial.")
+        fusion={"StereoFusion.min_num_pixels":3,"StereoFusion.num_threads":4}
+        if getattr(args,"checked",False):
+            fusion.update({"StereoFusion.max_reproj_error":1.5,"StereoFusion.max_depth_error":.008})
         call(tag+"-fuse","stereo_fusion",workspace_path=target,input_type="photometric",
-             output_path=target/"fused.ply",**{"StereoFusion.min_num_pixels":3,"StereoFusion.num_threads":4})
+             output_path=target/"fused.ply",**fusion)
         call(tag+"-mesh","poisson_mesher",input_path=target/"fused.ply",output_path=target/"mesh.ply",
              **{"PoissonMeshing.depth":10,"PoissonMeshing.trim":7,"PoissonMeshing.num_threads":4})
         results[tag]=dict(mesh=sha(target/"mesh.ply"),cloud=sha(target/"fused.ply"),

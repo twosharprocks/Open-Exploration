@@ -2,6 +2,7 @@
 from argparse import Namespace
 import json
 import math
+import re
 from pathlib import Path
 import shutil
 import struct
@@ -10,8 +11,10 @@ from . import doctor, __version__
 from .__main__ import inventory, sha, sparse, write
 
 CAMERAS = {"SIMPLE_RADIAL":4, "PINHOLE":4, "OPENCV":8, "OPENCV_FISHEYE":8}
-MODES = ("off", "sparse", "dense")
-DEFAULT = dict(raven=False, photos="off", camera="SIMPLE_RADIAL", params="", reserve_gib=50)
+MODES = ("off", "sparse", "dense", "checked")
+PLATES = ("off","detect","adjust")
+DEFAULT = dict(raven=False, photos="off", camera="SIMPLE_RADIAL", params="", reserve_gib=50,
+               plates="off",plate_registry="",plate_log="",deployment="",withhold="")
 RAVEN = [
     ("decode","Decode laser and IMU"),
     ("forward","Track Raven forwards"),
@@ -26,10 +29,13 @@ HINTS = {
     "audit":"Check drift and held-out points. Keep only returns supported at another time.",
     "preview":"Export an isolated metric review. Check tracking before any registration.",
     "sparse":"Match underwater photos with COLMAP on CPU. Each component has its own unknown scale.",
+    "plates":"Optional AprilTag review. Keep the original sparse model and check any candidate separately.",
     "dense":"GPU pilot at 480 px. Inspect sparse alignment first. Resume only if the poses look sound.",
+    "stereo":"Dense stereo at 960 px. Inspect camera placement before resuming.",
+    "supported":"Filter inferred triangles using the cloud and depth observations. Export local review models.",
 }
 ROLES = dict(decode="cache", forward="working", reverse="working", audit="working",
-             sparse="working", dense="working")
+             sparse="working", dense="working", stereo="working")
 GIB = 2**30
 
 
@@ -41,6 +47,24 @@ def settings(value=None):
     cfg=DEFAULT | value
     if type(cfg["raven"]) is not bool or cfg["photos"] not in MODES:
         raise ValueError("Choose a reconstruction mode")
+    mode=cfg["plates"]
+    if mode not in PLATES or (mode!="off" and cfg["photos"]=="off"):
+        raise ValueError("Select a photo mode before enabling survey plates")
+    if mode!="adjust":
+        for k in ("plate_registry","plate_log","deployment","withhold"):
+            cfg[k]=""
+    else:
+        for k in ("plate_registry","plate_log"):
+            if not cfg[k] or not Path(cfg[k]).is_absolute():
+                raise ValueError("Choose the registry and deployment CSV files")
+            cfg[k]=str(Path(cfg[k]))
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}",cfg["deployment"]):
+            raise ValueError("Enter the exact deployment ID")
+        held=[s.strip().upper() for s in cfg["withhold"].split(",")]
+        if (not 2<=len(held)<=8 or len(set(held))!=len(held)
+                or any(not re.fullmatch(r"OE-0(0[1-9]|10)",s) for s in held)):
+            raise ValueError("Reserve at least two distinct plate IDs, e.g. OE-004,OE-007")
+        cfg["withhold"]=",".join(sorted(held))
     floor=float(cfg["reserve_gib"])
     if not 0<=floor<=100000:
         raise ValueError("Enter a non-negative free space reserve in GiB")
@@ -83,10 +107,18 @@ def stages(info, checks, cfg):
         folders=[Path(r["folder"]) for r in info["sources"] if r["kind"]=="photo" and r["medium"]=="wet"]
         if not folders:
             raise ValueError("Select Camera photos / Underwater for a single-lens photo set. Raw 360 video needs prepared views.")
+        if cfg["plates"]=="adjust" and len(folders)!=1:
+            raise ValueError("Use a separate adjustment run for each deployment and photo folder")
         for root in folders:
             jobs.append(("sparse","Register underwater photos",root))
+            if cfg["plates"]!="off":
+                title="Detect survey plates" if cfg["plates"]=="detect" else "Check survey plate adjustment"
+                jobs.append(("plates",title,root))
             if cfg["photos"]=="dense":
                 jobs.append(("dense","Dense underwater pilot",root))
+            elif cfg["photos"]=="checked":
+                jobs.extend([("stereo","Reconstruct underwater surface",root),
+                             ("supported","Check depth support and export",root)])
     return jobs
 
 
@@ -133,6 +165,15 @@ def verify_inputs(stages,rows,layout,progress):
             progress("Checking photo hashes • "+path.name)
             if read(Path(row["folder"])/"sparse","run.json")["images"]!=inventory(path):
                 raise ValueError("Photos changed. Check originals and start a new run.")
+        elif kind=="plates":
+            verify_records(Path(row["folder"]))
+
+
+def verify_records(folder):
+    record=read(folder,"decision.json")
+    for name,digest in record["records"].items():
+        if sha(Path(name))!=digest:
+            raise ValueError("Survey plate records changed. Start a separate run.")
 
 
 def run(kind,source,dest,state,layout,progress,export):
@@ -147,13 +188,44 @@ def run(kind,source,dest,state,layout,progress,export):
     def update(name):
         progress("COLMAP • "+name.replace("_"," "))
 
-    if kind in ("sparse","dense"):
+    if kind=="plates":
+        from .plate_stage import review
+        src=Path(rows[-1]["folder"])
+        return review(source,src/"sparse",previous("sparse")/"sparse"/"models",dest,cfg,progress)
+    if kind=="supported":
+        from .checked_surface import build
+        target=previous("stereo")/"dense"
+        record=read(target,"run.json")["outputs"]["960"]
+        capacity(dest,layout,cfg,GIB)
+        calibration=None
+        if cfg["plates"]=="adjust":
+            folder=previous("plates")
+            verify_records(folder)
+            trial=read(folder,"decision.json")
+            if trial["use_candidate"]:
+                calibration=trial["validation"]
+        stats=build(target/"960",dest/"review",reserve=cfg["reserve_gib"],
+                    expected=record,progress=progress,calibration=calibration)
+        note=("Separate plate-scale.html in local metres. Verify independent spans."
+              if calibration else "Unscaled, separate component.")
+        return (f"{stats['retained']:,} of {stats['triangles']:,} triangles retained. "
+                "Inspect model.html and support.html. "+note),True
+    if kind in ("sparse","dense","stereo"):
+        if cfg["photos"]=="checked":
+            from .checked_surface import requirements
+            requirements()
         exe=doctor.executable("colmap")
         if not exe:
             raise ValueError("Install COLMAP 4.2 and refresh")
         if kind=="sparse":
             return register(source,dest,cfg,layout,exe,update)
-        return densify(source,dest,base,previous("sparse"),cfg,layout,exe,update)
+        override=None
+        if cfg["plates"]=="adjust":
+            folder=Path(rows[-1]["folder"])
+            verify_records(folder)
+            if read(folder,"decision.json")["use_candidate"]:
+                override=folder/"candidate"/"model"
+        return densify(source,dest,base,previous("sparse"),cfg,layout,exe,update,override)
 
     from . import raven_review as rr
     capacity(dest,layout,cfg,5*source.stat().st_size+GIB)
@@ -187,12 +259,13 @@ def run(kind,source,dest,state,layout,progress,export):
 
 
 def register(source,dest,cfg,layout,exe,update):
+    from .natural_review import analyse
     from PIL import Image
     from .selection import views
     from .inspection import entries
     errors=[]
     photos=list(entries(source,errors))
-    limit=24 if cfg["photos"]=="dense" else 200
+    limit=24 if cfg["photos"] in ("dense","checked") else 200
     if errors or not 5<=len(photos)<=limit or any(p.suffix.lower() not in {".jpg",".jpeg",".png"} for p,s in photos):
         raise ValueError(f"Select only 5–{limit} readable JPEG or PNG views from one underwater camera.")
     for p,_ in photos:
@@ -207,6 +280,8 @@ def register(source,dest,cfg,layout,exe,update):
     names=set()
     counts={}
     tracks={}
+    flags=0
+    unavailable=[]
     for file,digest in meta["components"].items():
         poses=views(base/"models"/Path(file).stem)
         if not poses.keys()<=meta["images"].keys() or sha(dest/"sparse"/file)!=digest:
@@ -218,20 +293,36 @@ def register(source,dest,cfg,layout,exe,update):
         if not tracks[file]:
             raise ValueError("No reconstructed tracks")
         names.update(poses)
+        try:
+            report=analyse(base/"models"/Path(file).stem)
+        except (ValueError,ArithmeticError) as e:
+            unavailable.append(file)
+            report=dict(unavailable=str(e))
+        else:
+            flags+=report['flagged']
+        write(dest/(Path(file).stem+"-natural.json"),report)
     write(dest/"registration.json",dict(counts=counts,tracks=tracks,unregistered=sorted(set(meta["images"])-names)))
     message=(f"{len(names)}/{len(photos)} registered • components {len(counts)} • "
-             f"{sum(tracks.values()):,} tracks. Unscaled. Inspect poses and rocks.")
-    if cfg["photos"]=="dense":
+               f"{sum(tracks.values()):,} tracks. Unscaled. Natural feature review flagged {flags} views.")
+    if unavailable:
+        message+=f" Checks unavailable in {len(unavailable)} components. Inspect reports."
+    if cfg["plates"]!="off":
+        message+=" Review the plate stage next."
+    elif cfg["photos"] in ("dense","checked"):
         message+=" Resume for GPU stereo." if len(counts)==1 and len(names)==len(photos) else " Dense blocked. Recheck overlap."
     return message,True
 
 
-def densify(source,dest,base,prior,cfg,layout,exe,update):
+def densify(source,dest,base,prior,cfg,layout,exe,update,override=None):
     from . import dense
     from .selection import views
     models=list((prior/"sparse"/"models").iterdir())
     if len(models)!=1:
         raise ValueError("Dense pilot needs one connected model. Inspect the sparse components.")
+    if override is not None:
+        if set(views(override))!=set(views(models[0])):
+            raise ValueError("Adjustment changed camera membership")
+        models=[override]
     names=sorted(views(models[0]))
     parent=layout.output/prior.relative_to(layout.working) if layout else prior
     inputs=read(parent/"sparse","run.json")["images"]
@@ -240,17 +331,19 @@ def densify(source,dest,base,prior,cfg,layout,exe,update):
     _,gpu=doctor.probe(*doctor.PROGRAMS["NVIDIA GPU"])
     if "no devices" in gpu.lower():
         raise ValueError("Check NVIDIA drivers and CUDA support in COLMAP, or use the sparse output.")
-    capacity(dest,layout,cfg,len(names)*480**2*32+GIB//2)
+    checked=cfg["photos"]=="checked"
+    size=960 if checked else 480
+    capacity(dest,layout,cfg,len(names)*size**2*32+GIB//2)
     selection=dest/"selection.txt"
     selection.write_text("\n".join(names)+"\n",encoding="utf8")
     target=base/"dense"
     args=Namespace(model=models[0],images=source,output=target,selection=selection,
-                   edges=[480],reserve_gib=cfg["reserve_gib"],colmap=exe,run=True)
+                   edges=[size],reserve_gib=cfg["reserve_gib"],colmap=exe,run=True,checked=checked)
     dense.trial(args,layout,progress=update)
-    result=read(target,"run.json")["outputs"]["480"]
+    result=read(target,"run.json")["outputs"][str(size)]
     counts={}
     for name,label in (("fused.ply","cloud"),("mesh.ply","mesh")):
-        path=target/"480"/name
+        path=target/str(size)/name
         if sha(path)!=result[label]:
             raise ValueError("Dense output changed")
         with path.open("rb") as f:
@@ -260,7 +353,7 @@ def densify(source,dest,base,prior,cfg,layout,exe,update):
             if number<=0:
                 raise ValueError(f"Empty {field} set in {name}")
             counts[label+"_"+field]=number
-        if base!=dest:
+        if base!=dest and not checked:
             shutil.copyfile(path,dest/name)
             if sha(dest/name)!=result[label]:
                 raise ValueError("Dense copy differs")

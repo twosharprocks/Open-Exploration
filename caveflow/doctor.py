@@ -18,6 +18,7 @@ PACKAGES = {
     "SciPy": ("scipy.spatial", (1,13), (2,), "surfaces or raven"),
     "LZ4": ("lz4.frame", (4,3), (5,), "raven"),
     "OpenCV": ("cv2", (4,10), (5,), "tags or features"),
+    "AprilTags": ("cv2", (4,10), (5,), "tags"),
     "PyCOLMAP": ("pycolmap", (4,2,1), (4,3), "features or surfaces"),
 }
 PROGRAMS = {
@@ -75,8 +76,8 @@ def package(name):
         nums = tuple(int(x) for x in re.match(r"\d+(?:\.\d+)*", version)[0].split("."))
         if not low <= nums < high:
             raise ValueError(f"unsupported version {version}")
-        if name == "OpenCV" and not hasattr(lib, "aruco"):
-            raise ValueError("missing ArUco support")
+        if name == "AprilTags" and not hasattr(getattr(lib, "aruco", None), "ArucoDetector"):
+            raise ValueError("missing optional AprilTag detector")
         return True, version
     except Exception as error:
         return False, f"Install {extra} dependencies. {str(error)[:140]}"

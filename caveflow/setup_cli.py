@@ -29,7 +29,12 @@ def configure(sub):
             p.add_argument("--new",action="store_true",help="Start a separate run and retain existing results")
             p.add_argument("--metres-z-up",action="store_true",default=None,help="Confirm every selected PLY frame")
             p.add_argument("--limit",type=float,help="Survey tolerance in metres for a new run (default 0.10)")
-            from .pilots import CAMERAS, MODES
+            from .pilots import CAMERAS, MODES, PLATES
+            p.add_argument("--plates",choices=PLATES,help="Survey plate mode (default off for new projects)")
+            p.add_argument("--plate-registry",help="Measured calibration CSV for adjustment")
+            p.add_argument("--plate-log",help="Placement CSV for adjustment")
+            p.add_argument("--deployment",help="Deployment ID for adjustment")
+            p.add_argument("--withhold",help="Comma-separated independent plate IDs for adjustment")
             p.add_argument("--raven",action="store_true",help="Track each compatible Raven sensor bag")
             p.add_argument("--photos",choices=MODES,help="Underwater camera photos only. Dense pauses for inspection.")
             p.add_argument("--camera",choices=CAMERAS)
@@ -70,6 +75,17 @@ def run(args, layout):
         if args.action=="status" and (args.new or args.metres_z_up or args.limit is not None):
             raise ValueError("Choose --next or --run with processing options")
         cfg={key:getattr(args,key) for key in ("photos","camera","params","reserve_gib") if getattr(args,key) is not None}
+        if args.plates:
+            previous=processing.last_settings(info)
+            cfg={**previous,**cfg,"plates":args.plates}
+        if args.plates=="adjust":
+            for key in ("plate_registry","plate_log"):
+                name=getattr(args,key)
+                if name:
+                    cfg[key]=str(layout.read(name) if layout else Path(name).resolve())
+            cfg.update(deployment=args.deployment or "",withhold=args.withhold or "")
+        elif any((args.plate_registry,args.plate_log,args.deployment,args.withhold)):
+            raise ValueError("Use --plates adjust with calibration records and check IDs")
         if args.raven:
             cfg["raven"]=True
         state=processing.run(info,layout,action=args.action,metric=args.metres_z_up,
