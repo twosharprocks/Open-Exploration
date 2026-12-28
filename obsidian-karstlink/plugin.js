@@ -6,6 +6,8 @@ const {
   FileSystemAdapter,
   MarkdownView,
 } = require('obsidian')
+const { edit } = require('./editor')
+const { editable } = require('./metadata')
 const { homedir } = require('os')
 const { randomUUID, createHash } = require('crypto')
 const { scan, select, graph, save, safeFolder, https } = require('./core')
@@ -59,6 +61,15 @@ class Review extends Modal {
         this.rows = rows
         this.picks.clear()
         this.page = 0
+        if (this.startEditor) {
+          this.startEditor = false
+          return await edit(
+            this,
+            rows.find((r) => r.file === this.focus),
+            el,
+            btn,
+          )
+        }
         return this.list()
       }
       const chosen = select(rows, this.picks)
@@ -139,7 +150,7 @@ class Review extends Modal {
     el(
       c,
       'p',
-      'Saved notes only · No subfolders · Open a note to edit it in Source mode. Closing clears approvals.',
+      'Saved notes only · No subfolders · Only version 1 records with unique IDs are editable. Closing clears approvals.',
       'oe-hint',
     )
     const results = el(c, 'div', '', 'oe-results')
@@ -167,6 +178,8 @@ class Review extends Modal {
         const card = el(results, 'article')
         const head = el(card, 'div', '', 'oe-bar')
         el(head, 'strong', r.title || r.file.split('/').pop())
+        if (editable(r))
+          btn(head, 'Edit metadata', () => edit(this, r, el, btn))
         btn(head, 'Open note', () => {
           this.close()
           this.app.workspace.openLinkText(r.file, '', false)
@@ -299,7 +312,7 @@ class Review extends Modal {
 }
 module.exports = class KarstLink extends Plugin {
   onload() {
-    const open = (folder, focus) => {
+    const open = (folder, focus, startEditor = false) => {
       if (
         !(this.app.vault.adapter instanceof FileSystemAdapter) ||
         !safeFolder(folder) ||
@@ -312,6 +325,7 @@ module.exports = class KarstLink extends Plugin {
       }
       this.active?.close()
       this.active = new Review(this.app, folder, focus)
+      this.active.startEditor = startEditor
       this.active.open()
     }
     this.addCommand({
@@ -327,6 +341,16 @@ module.exports = class KarstLink extends Plugin {
         if (file?.extension !== 'md')
           return new Notice('Open a public Markdown record first.')
         open(file.parent?.path, file.path)
+      },
+    })
+    this.addCommand({
+      id: 'edit-metadata',
+      name: 'Edit current record metadata',
+      callback: () => {
+        const file = this.app.workspace.getActiveFile()
+        if (file?.extension !== 'md')
+          return new Notice('Open a public Markdown record first.')
+        open(file.parent?.path, file.path, true)
       },
     })
     this.addCommand({

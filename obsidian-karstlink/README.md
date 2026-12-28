@@ -6,10 +6,19 @@ A desktop plugin for local review of cave systems, underground cavities and entr
 
 Unpack the plugin folder into your vault’s .obsidian/plugins directory. Confirm that openexploration-karstlink contains main.js, manifest.json and styles.css. Restart Obsidian and enable **OpenExploration KarstLink** in Settings → Community plugins. Changes to plugin files can sync with a shared vault. To remove it, disable the plugin and remove its folder. It stores no decisions in the vault.
 
+## Edit a record
+
+1. Open a saved note and choose **Edit current record metadata** from the command palette, or choose **Edit metadata** on a review card. Visible version 1 records with unique IDs can be edited. IDs stay fixed.
+2. Choose a classification. Website categories, legacy properties and other notes remain unchanged. For an entrance, find its parent cavity or cave system by title or ID. Select a result to replace the parent or add a component, entrance or related system. The picker stores IDs from this folder. Use the remove button to unlink a record. Check connections against evidence. Reciprocal links are never added automatically.
+3. Enter a public contributor credit and HTTPS licence URL when known. Leave redistribution on hold until rights are confirmed. Location disclosure is a separate field. Coordinates remain excluded from this exporter.
+4. Choose **Preview changes** to compare old and new values. Go back to revise or cancel. Confirm rights when prompted and choose **Save metadata**. This updates one note and clears export selections. Export still requires a separate review.
+
+Rescan if a note changes during editing. The editor supports the standard block-style sections in the template. Complex YAML, private records, duplicates and unversioned originals are protected. Normal vault sync and publishing rules still apply.
+
 ## Review
 
 1. Save edits. Press Ctrl+P on Windows or Cmd+P on macOS and search for **KarstLink**. **Validate current record** checks the saved note in the context of its folder. **Review and export published records** scans the immediate Markdown files in **1 - Published**. For another folder, right-click it in the file explorer and choose **Review KarstLink records**.
-2. Filter by status or search by filename, title or ID. **Open note** closes the session. Use Source mode to update the nested fields in the [schema](../docs/karstlink.md#note-structure). **Copy a new record ID** is for genuinely new features. Keep assigned IDs stable. Leave protected records alone.
+2. Filter by status or search by filename, title or ID. **Open note** closes the session. Choose **Edit metadata** to update the exchange fields in the [schema](../docs/karstlink.md#note-structure). **Copy a new record ID** is for genuinely new features. Keep assigned IDs stable. Leave protected records alone.
 3. A hold is normal. Never change permissions just to clear warnings. Confirm rights, public attribution and sensitivity before setting permissions.redistribution to allow, permissions.licence to a canonical HTTPS URL and provenance.contributor to a publishable credit. Each entrance needs relationships.part_of set to the ID of a cavity in the same folder. Include both separately.
 4. Select each eligible record individually. Use **Selected** to see selections even when a search previously hid them. **Review export** shows exactly which records were chosen. Check that titles, IDs, parent relationships and credits are safe to disclose. Enter a stable HTTPS namespace under your control ending in a slash. No domain is preselected or contacted.
 5. **Export locally** rechecks the folder and writes catalog.ttl and catalog.jsonld into a new KarstLink folder in your operating system home directory, outside the current vault. The result displays the exact path. Check whether that directory is synced or backed up. The plugin never sends files anywhere. Review both files before distributing them.

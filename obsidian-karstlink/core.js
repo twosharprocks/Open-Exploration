@@ -225,6 +225,9 @@ async function save(root, files, home = homedir()) {
   return dest
 }
 module.exports = {
+  parse,
+  clean,
+  cavity,
   scan,
   select,
   graph,

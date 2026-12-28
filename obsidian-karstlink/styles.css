@@ -48,3 +48,39 @@
   width: 100%;
   margin-top: 6px;
 }
+.oe-karst .oe-form {
+  max-height: 54vh;
+  overflow: auto;
+  padding-right: 8px;
+  margin: 12px 0;
+}
+.oe-karst .oe-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--background-modifier-border);
+}
+.oe-karst .oe-grid p {
+  grid-column: 1/-1;
+}
+.oe-karst .oe-grid label {
+  margin: 0;
+  font-weight: 600;
+}
+.oe-karst .oe-grid :is(select, input, button) {
+  width: 100%;
+  margin: 6px 0 0;
+  font-weight: 400;
+}
+.oe-karst .oe-grid button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  height: auto;
+  padding: 7px;
+  justify-content: flex-start;
+  text-align: left;
+}
+.oe-karst .oe-options button {
+  background: var(--background-secondary);
+}

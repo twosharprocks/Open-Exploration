@@ -127,7 +127,7 @@ test('only immediate notes, fresh external output', async (t) => {
   )
 })
 // Exercise the built CommonJS entry point with a small Obsidian host double.
-async function ui(t) {
+async function ui(t, editing = false) {
   const { root, dir, home } = await setup(t)
   const { window } = new JSDOM('<body></body>')
   const doc = window.document
@@ -178,7 +178,16 @@ async function ui(t) {
   )(entry, host)
   const plugin = new entry.exports()
   plugin.app = {
-    vault: { adapter: new FileSystemAdapter(), getFolderByPath: () => true },
+    vault: {
+      adapter: new FileSystemAdapter(),
+      getFolderByPath: () => true,
+      getFileByPath: (path) => ({ path }),
+      read: (file) => fs.readFile(path.join(root, file.path), 'utf8'),
+      async process(file, fn) {
+        const p = path.join(root, file.path)
+        await fs.writeFile(p, fn(await fs.readFile(p, 'utf8')))
+      },
+    },
     workspace: { on() {}, iterateAllLeaves() {} },
   }
   plugin.onload()
@@ -195,6 +204,7 @@ async function ui(t) {
     [...doc.querySelectorAll('button')]
       .find((b) => b.textContent.includes(s))
       .click()
+  if (editing) return { doc, click, wait, dir, plugin }
   assert.equal(doc.querySelector('.mod-cta').disabled, true)
   doc.querySelectorAll('input[type=checkbox]').forEach((box) => box.click())
   click('Review export')
@@ -219,4 +229,106 @@ test('bundled modal stops if a note changes during review', async (t) => {
   click('Export locally')
   await wait('Selection changed')
   assert.deepEqual(await fs.readdir(home), ['vault'])
+})
+const meta = require('./metadata')
+test('patch preserves BOM, CRLF, comments, IDs and body', () => {
+  const text =
+    '\ufeff' +
+    note()
+      .toString()
+      .replace('Synthetic author', ' # keep')
+      .replace(/\n/g, '\r\n')
+  const row = inspect(Buffer.from(text), 'a')
+  const plan = meta.plan(text, row, [row], {
+    'provenance.contributor': 'Test: "Writer"',
+  })
+  assert.equal(plan.updated.replace(' "Test: \\"Writer\\""', ''), text)
+  assert.ok(plan.confirm)
+})
+test('relationship additions, removal and invalid parent checks', () => {
+  const [a, b] = fixture()
+  const draft = {
+    'relationships.entrances': ['east'],
+    'relationships.part_of': '',
+    'relationships.components': ['east'],
+  }
+  const result = meta.plan(note().toString(), a, [a, b], draft)
+  const rec = inspect(Buffer.from(result.updated), 'a')
+  const d = meta.read(result.updated, rec)
+  assert.deepEqual(d.relationships, {
+    entrances: ['east'],
+    components: ['east'],
+    part_of: null,
+  })
+  for (const id of ['east', 'unknown'])
+    assert.throws(() =>
+      meta.plan(note('east').toString(), b, [a, b], {
+        'relationships.part_of': id,
+      }),
+    )
+})
+test('private, unversioned, duplicate and stale notes cannot be edited', () => {
+  const [a] = fixture()
+  for (const text of [
+    note('demo', 'private: true').toString(),
+    note().toString().replace('schema_version: 1', ''),
+    note().toString() + 'x',
+  ]) {
+    assert.throws(() =>
+      meta.read(text, text.endsWith('x') ? a : inspect(Buffer.from(text), 'a')),
+    )
+  }
+  reconcile([a, { ...a, file: 'other' }])
+  assert.throws(() => meta.read(note().toString(), a))
+})
+test('sharing needs a valid licence and credit', () => {
+  const [a] = fixture()
+  for (const draft of [
+    { 'permissions.licence': 'http://example.org/' },
+    { 'provenance.contributor': '' },
+    { 'permissions.redistribution': 'yes' },
+  ])
+    assert.throws(() => meta.plan(note().toString(), a, [a], draft))
+})
+test('editor previews changes, requires confirmation and saves only on request', async (t) => {
+  const { doc, click, wait, dir } = await ui(t, true)
+  click('Edit metadata')
+  await wait('Preview changes')
+  const search = doc.querySelector('[aria-label="Find Entrances"]')
+  search.value = 'east'
+  search.oninput()
+  doc.querySelector('.oe-options button').click()
+  const credit = doc.querySelector('[name="provenance.contributor"]')
+  credit.value = 'Second author'
+  credit.oninput()
+  click('Preview changes')
+  const file = path.join(dir, 'a.md')
+  assert.equal(await fs.readFile(file, 'utf8'), note().toString())
+  assert.equal(doc.querySelector('.mod-cta').disabled, true)
+  doc.querySelector('input[type=checkbox]').click()
+  click('Save metadata')
+  await wait('2 eligible')
+  const saved = await fs.readFile(file, 'utf8')
+  assert.match(saved, /Second author/)
+  assert.match(saved, /entrances: \["east"\]/)
+})
+test('cancel and concurrent changes leave disk intact', async (t) => {
+  const { doc, click, wait, dir } = await ui(t, true)
+  click('Edit metadata')
+  await wait('Preview changes')
+  click('Cancel')
+  click('Edit metadata')
+  await wait('Preview changes')
+  const hold = doc.querySelector('[name="permissions.redistribution"]')
+  hold.value = 'hold'
+  hold.onchange()
+  click('Preview changes')
+  const file = path.join(dir, 'a.md')
+  await fs.appendFile(file, 'concurrent')
+  click('Save metadata')
+  await wait('Save stopped')
+  assert.equal(
+    await fs.readFile(file, 'utf8'),
+    note().toString() + 'concurrent',
+  )
 })

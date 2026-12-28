@@ -47,3 +47,5 @@ runs/
 !/obsidian-karstlink/demo/demo-01.md
 !/obsidian-karstlink/demo/demo-02.md
 !/obsidian-karstlink/demo/demo-03.md
+!/obsidian-karstlink/metadata.js
+!/obsidian-karstlink/editor.js
