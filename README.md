@@ -1,5 +1,7 @@
 # OpenExploration • CaveFlow
 
+**Obsidian and KarstLink** | [Try the offline cave and entrance exporter](docs/karstlink.md) with three fictional notes. Separate optional install.
+
 **New in this preview** · [Find photographs with weak overlap](docs/natural-features.md), [compare camera trajectories](docs/trajectory-review.md) and [inspect the depth support for reconstructed surfaces](docs/checked-surface.md). Ordinary photographs are the default. No targets are required.
 
 Take survey shots, a laser export or a set of overlapping photographs through to a **3D model and a printable plan and elevation**. Work locally. No AI service, account, GIS server or paid processing software is required for the examples.

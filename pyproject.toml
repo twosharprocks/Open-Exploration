@@ -13,6 +13,7 @@ license-files = ["LICENSE"]
 dependencies = ["numpy>=1.26,<3", "Pillow>=10,<14", "reportlab>=4,<5"]
 
 [project.optional-dependencies]
+karstlink = ["PyYAML>=6,<7", "rdflib>=7,<8"]
 tags = ["opencv-python-headless>=4.10,<5"]
 drift = ["pycolmap>=4.2.1,<4.3"]
 surfaces = ["pycolmap>=4.2.1,<4.3", "scipy>=1.13,<2"]
@@ -21,6 +22,7 @@ raven = ["scipy>=1.13,<2", "lz4>=4.3,<5"]
 raven-camera = ["scipy>=1.13,<2", "lz4>=4.3,<5", "opencv-python-headless>=4.10,<5"]
 
 [project.scripts]
+obsidian-karstlink = "caveflow.karstlink:main"
 caveflow = "caveflow.__main__:main"
 
 [project.gui-scripts]
