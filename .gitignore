@@ -34,3 +34,16 @@ dist/
 __pycache__/
 *.egg-info/
 runs/
+/obsidian-karstlink/node_modules/
+!/obsidian-karstlink/README.md
+!/obsidian-karstlink/core.js
+!/obsidian-karstlink/plugin.js
+!/obsidian-karstlink/manifest.json
+!/obsidian-karstlink/styles.css
+!/obsidian-karstlink/package.json
+!/obsidian-karstlink/package-lock.json
+!/obsidian-karstlink/parity.py
+!/obsidian-karstlink/test.cjs
+!/obsidian-karstlink/demo/demo-01.md
+!/obsidian-karstlink/demo/demo-02.md
+!/obsidian-karstlink/demo/demo-03.md

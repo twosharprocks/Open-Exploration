@@ -1,6 +1,6 @@
 # OpenExploration • CaveFlow
 
-**Obsidian and KarstLink** | [Try the offline cave and entrance exporter](docs/karstlink.md) with three fictional notes. Separate optional install.
+**Obsidian and KarstLink** | [Native desktop plugin](obsidian-karstlink/README.md) · [Python exporter](docs/karstlink.md) · [Fictional examples](obsidian-karstlink/demo)
 
 **New in this preview** · [Find photographs with weak overlap](docs/natural-features.md), [compare camera trajectories](docs/trajectory-review.md) and [inspect the depth support for reconstructed surfaces](docs/checked-surface.md). Ordinary photographs are the default. No targets are required.
 

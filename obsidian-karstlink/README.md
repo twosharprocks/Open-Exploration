@@ -1,0 +1,35 @@
+# OpenExploration KarstLink for Obsidian
+
+A desktop plugin for local review of cave systems, underground cavities and entrances. This experimental exporter implements the same small [KarstLink vocabulary subset](https://ontology.uis-speleo.org/example/) as the [Python tool](../docs/karstlink.md). Neither Python nor a server is required to use the plugin.
+
+## Install
+
+Unpack the plugin folder into your vault’s .obsidian/plugins directory. Confirm that openexploration-karstlink contains main.js, manifest.json and styles.css. Restart Obsidian and enable **OpenExploration KarstLink** in Settings → Community plugins. Changes to plugin files can sync with a shared vault. To remove it, disable the plugin and remove its folder. It stores no decisions in the vault.
+
+## Review
+
+1. Save edits. Press Ctrl+P on Windows or Cmd+P on macOS and search for **KarstLink**. **Validate current record** checks the saved note in the context of its folder. **Review and export published records** scans the immediate Markdown files in **1 - Published**. For another folder, right-click it in the file explorer and choose **Review KarstLink records**.
+2. Filter by status or search by filename, title or ID. **Open note** closes the session. Use Source mode to update the nested fields in the [schema](../docs/karstlink.md#note-structure). **Copy a new record ID** is for genuinely new features. Keep assigned IDs stable. Leave protected records alone.
+3. A hold is normal. Never change permissions just to clear warnings. Confirm rights, public attribution and sensitivity before setting permissions.redistribution to allow, permissions.licence to a canonical HTTPS URL and provenance.contributor to a publishable credit. Each entrance needs relationships.part_of set to the ID of a cavity in the same folder. Include both separately.
+4. Select each eligible record individually. Use **Selected** to see selections even when a search previously hid them. **Review export** shows exactly which records were chosen. Check that titles, IDs, parent relationships and credits are safe to disclose. Enter a stable HTTPS namespace under your control ending in a slash. No domain is preselected or contacted.
+5. **Export locally** rechecks the folder and writes catalog.ttl and catalog.jsonld into a new KarstLink folder in your operating system home directory, outside the current vault. The result displays the exact path. Check whether that directory is synced or backed up. The plugin never sends files anywhere. Review both files before distributing them.
+
+Closing, rescanning or a failed final validation clears approvals. The plugin reads saved Markdown from disk, including the body for change detection. Only the ID, title, class, credit, licence and approved entrance relationship enter the graph. The plugin ignores location fields even when sharing is allowed. No body text, survey files, partner IDs or attachments are copied. These checks do not replace sensitive-site review.
+
+## Try the fictional records
+
+Use a separate test vault. Copy the supplied three demo notes into a normal subfolder. Right-click the folder to review, select all three individually and enter https://example.org/openexploration/ for this test only. Expect 19 RDF statements per format. Editing a saved note after selection should block export. The licence and namespace in the demo are fictional.
+
+## Scope and development
+
+Folder checks cannot detect duplicates elsewhere. Hidden paths, private and unpublished folders, templates and explicitly private records are excluded. Ambiguous YAML is blocked. A malformed file may appear by filename for repair. The plugin does not verify land access, licensing rights, physical connections or full ontology conformance. There is no automatic publication or partner import.
+
+Use Node 24 and npm 11 in this directory. Run the following commands.
+
+~~~sh
+npm ci --ignore-scripts
+npm run build
+npm test
+~~~
+
+Tests exercise the packaged entry point with a simulated Obsidian host. For an independent graph comparison, install the Python project with its karstlink extra and run python parity.py. For distribution include the three plugin files, the repository LICENSE and node_modules/yaml/LICENSE as YAML-LICENSE.txt. The MIT licence covers code only.

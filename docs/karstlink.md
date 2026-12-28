@@ -1,5 +1,9 @@
 # Obsidian to KarstLink
 
+For validation, review and export directly in Obsidian, see the [native desktop plugin](../obsidian-karstlink/README.md).
+
+## Python command line
+
 This experimental, offline command reads Markdown files from one selected folder. It writes a small RDF graph in Turtle and JSON-LD. It does not install an Obsidian plugin, read the vault configuration, follow links, contact a service or upload records. It leaves your notes alone.
 
 Use Python 3.11 or later. In a checkout of this branch, run the following from an activated virtual environment.

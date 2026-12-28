@@ -1,0 +1,50 @@
+.modal.oe-karst {
+  width: min(850px, 94vw);
+}
+.oe-karst .oe-results {
+  overflow: auto;
+  max-height: 46vh;
+  margin: 12px 0;
+}
+.oe-karst article {
+  padding: 14px 8px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  overflow-wrap: anywhere;
+}
+.oe-karst .oe-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.oe-karst .oe-bar strong,
+.oe-karst input[type='search'] {
+  flex: 1;
+  min-width: 10em;
+}
+.oe-karst .oe-bar .mod-cta {
+  margin-left: auto;
+}
+.oe-karst .oe-summary {
+  color: var(--text-accent);
+  font-weight: 600;
+}
+.oe-karst .oe-hint,
+.oe-karst .oe-issues {
+  font-size: var(--font-ui-small);
+  color: var(--text-muted);
+  margin: 5px 0;
+}
+.oe-karst .oe-issues {
+  color: var(--text-warning);
+}
+.oe-karst label,
+.oe-karst code {
+  display: block;
+  margin: 10px 0;
+  overflow-wrap: anywhere;
+}
+.oe-karst input[type='url'] {
+  width: 100%;
+  margin-top: 6px;
+}

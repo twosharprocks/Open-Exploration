@@ -1,0 +1,18 @@
+{
+  "name": "openexploration-karstlink",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "esbuild plugin.js --bundle --platform=node --target=node18 --external:obsidian --outfile=main.js",
+    "test": "node --test test.cjs"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "jsdom": "31.3.0",
+    "obsidian": "1.16.0"
+  }
+}
