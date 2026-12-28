@@ -98,3 +98,11 @@ class KarstLinkTests(unittest.TestCase):
         kl.example(self.notes / "drafts")
         records, _ = kl.scan(self.notes)
         self.assertEqual(len(records), 3)
+
+    def test_parent_segments_in_folder(self):
+        records, _ = kl.scan(self.notes / ".." / self.notes.name)
+        self.assertEqual(len(records), 3)
+        private = self.root / "2 - Unpublished"
+        kl.example(private)
+        with self.assertRaises(ValueError):
+            kl.scan(self.notes / ".." / private.name)

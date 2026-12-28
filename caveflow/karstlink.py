@@ -98,9 +98,9 @@ def scan(folder):
     """One deliberately selected folder. Never recurse into the rest of a vault."""
     records = {}
     rows = []
-    if (not folder.is_dir() or (folder / ".obsidian").exists()
+    if (folder.is_symlink() or not folder.is_dir() or (folder / ".obsidian").exists()
             or any(p.startswith(".") or "unpublished" in p.lower() or "private" in p.lower()
-                   for p in folder.absolute().parts[1:])):
+                   for p in folder.resolve().parts[1:])):
         raise ValueError("select a public notes folder, not a vault root")
     for path in sorted(folder.glob("*.md")):
         if path.is_symlink() or path.resolve().parent != folder.resolve():
