@@ -27,7 +27,7 @@ function colour(s, low, high) {
   return 'hsl(' + (165 + 103 * f) + ',91%,' + (62 + 11 * f) + '%)'
 }
 const metres = (x) => x.toFixed(2) + ' m'
-function viewer(c, data, el, btn, store) {
+function viewer(c, data, el, btn, store, app, source) {
   const toolbar = el(c, 'div', '', 'oe-bar')
   const parts = el(toolbar, 'select')
   parts.setAttribute('aria-label', 'Survey start')
@@ -102,6 +102,7 @@ function viewer(c, data, el, btn, store) {
     const closures = toggle('Closure gaps', true)
     const passage = require('./passage')
     let extent = baseExtent
+    let exportBox
     const layers = passage.controls({
       el,
       btn,
@@ -109,6 +110,7 @@ function viewer(c, data, el, btn, store) {
       part,
       store,
       redraw: () => {
+        exportBox?.replaceChildren()
         fitBounds()
         pan = [0, 0]
         choose(selected)
@@ -123,6 +125,27 @@ function viewer(c, data, el, btn, store) {
         )
     }
     fitBounds()
+    exportBox = el(panel, 'div')
+    panel.addEventListener('input', (event) => {
+      if (event.target.matches('.oe-dims input')) exportBox.replaceChildren()
+    })
+    btn(
+      controls,
+      'Export 3D',
+      () => {
+        require('./export3d').review({
+          app,
+          part,
+          store,
+          state: layers.state,
+          el,
+          btn,
+          container: exportBox,
+          source,
+        })
+      },
+      'mod-cta',
+    )
     const grid = el(panel, 'div', '', 'oe-3grid')
     const box = el(grid, 'div')
     const svg = tag(box, 'svg', {
@@ -477,7 +500,13 @@ class Survey extends Modal {
     const header = el(c, 'div', '', 'oe-bar')
     const picker = el(header, 'select')
     picker.setAttribute('aria-label', 'TML survey')
-    el(picker, 'option', 'Choose a TML survey · ' + files.length + (files.length===1?' file':' files'))
+    el(
+      picker,
+      'option',
+      'Choose a TML survey · ' +
+        files.length +
+        (files.length === 1 ? ' file' : ' files'),
+    )
     for (const file of files) el(picker, 'option', file)
     const body = el(c, 'div')
     let token = 0
@@ -490,7 +519,15 @@ class Survey extends Modal {
       const data = t.solve(
         t.parse(t.unpack(bytes), c.ownerDocument.defaultView.DOMParser),
       )
-      viewer(body, data, el, btn, require('./lrud').localStore({}, bytes))
+      viewer(
+        body,
+        data,
+        el,
+        btn,
+        require('./lrud').localStore({}, bytes),
+        app,
+        { bytes },
+      )
     })
     picker.onchange = async () => {
       const n = ++token,
@@ -505,7 +542,15 @@ class Survey extends Modal {
           t.parse(t.unpack(bytes), c.ownerDocument.defaultView.DOMParser),
         )
         body.replaceChildren()
-        viewer(body, data, el, btn, require('./lrud').localStore(app, bytes))
+        viewer(
+          body,
+          data,
+          el,
+          btn,
+          require('./lrud').localStore(app, bytes),
+          app,
+          { bytes, file },
+        )
       } catch (e) {
         if (!this.closed && token === n) {
           body.replaceChildren()

@@ -6,6 +6,25 @@ A desktop plugin for local review of cave systems, underground cavities and entr
 
 Unpack the plugin folder into your vault’s .obsidian/plugins directory. Confirm that openexploration-karstlink contains main.js, manifest.json and styles.css. Restart Obsidian and enable **OpenExploration KarstLink** in Settings → Community plugins. Changes to plugin files can sync with a shared vault. To remove it, disable the plugin and remove its folder. It stores no decisions in the vault.
 
+## Export a model for Blender or Godot
+
+1. Run **Open 3D survey viewer**. Choose **Try LRUD demo** for a fictional example or open an authorised local TML. Select one start. Save or apply any LRUD changes first. Each independent start has its own origin.
+2. Choose **Export 3D**. GLB is the default. The .gltf alternative embeds its buffer as a data URI. Either file works alone. **Both formats** writes two copies of the same model. Import only one of them into a project.
+3. Choose layers. The interpolated surface includes only spans between usable sections. An optional orange centreline is drawn as separate 3.5 cm radius guide tubes. LRUD inputs can be shown as separate 6 cm radius markers. These display sizes have no survey meaning. Viewport zoom, rotation and layer toggles do not affect export.
+4. Without complete adjacent LRUD measurements the default is a centreline guide. To explore an assumed profile, first apply **Hypothetical preview**. The export then requires specific confirmation. Assumed walls are orange and labelled HYPOTHETICAL in the filename, scene and node. They cannot be exported as sample markers. Never treat either surface as a measured wall, clearance or navigation aid.
+5. Check the contents and approve the local export. The result shows a new directory under your operating system home directory, outside this vault. Check whether it syncs. Relative geometry can identify a cave. The plugin does not upload the files, grant redistribution rights or modify RDF permissions. No geographic origin, survey filename, raw TML, comments or vault paths are included.
+
+### Open the model
+
+* Blender — File → Import → glTF 2.0. Keep default scale. The imported plan uses X east, Y magnetic north and Z up. The Outliner separates the walls, survey guide and sample markers. Choose Material Preview to see their colours.
+* Godot 4 — Copy one model into your project, wait for import and instantiate the scene. The model uses X east, Y up and negative Z magnetic north. Inspect child meshes separately. No camera, lights, collision or navigation mesh is generated. Add scene lighting or use the editor preview.
+
+Both outputs use metre units, a right-handed frame and double-sided materials. The selected survey start is local zero. GLB positions use 32-bit floats. Open ends, missing cross-sections, unplaced legs, closure residuals and branch gaps receive no artificial wall triangles. The mesh is not watertight.
+
+### Speleonaut candidate manifest
+
+Enable **Speleonaut prototype JSON** to include a .scene.json file alongside the chosen model. This optional openexploration.gltf/1 manifest adds file digests, evidence labels, layer roles and triangle counts, local station positions and IDs, legs, closure residuals, relevant LRUD dimensions and section sources. When walls are present it includes the open-leg list and a zero-based triangle range per span in the original wall primitive. Check the file digest before matching indices. A 3D importer may reorder triangles or change vertex precision. Keep this manifest as source evidence outside the game if it is not cleared for distribution. It is a proposed interchange boundary. No running Speleonaut integration is included.
+
 ## Reconstruct LRUD passages
 
 Open **Open 3D survey viewer** and choose **Try LRUD demo**. The fictional example has varying asymmetric sections, branches, a missing section and a closure. Switch between LRUD surfaces, Sections only and Centreline only. Hide the centreline to inspect the interpolated model. Orbit and zoom with the same controls as the line viewer.
@@ -23,7 +42,7 @@ The parser accepts complete positive Left, Right, Up and Down fields on VERTICAL
 
 **Speleonaut prototype**
 
-Run **node survey-demo.cjs --passage** to generate the fictional openexploration.passage/1 scene. It nests a centreline with local magnetic axes in metres. Section records include station ID, facing azimuth in degrees, LRUD in metres, source and first vertex index. Each ring starts at right and proceeds toward up. The interpolation layer holds vertices, zero-based triangles and station pairs. Gaps carry reasons. All inputs in the demonstration are synthetic. Keep this evidence boundary intact in a viewer. Never close open ends automatically or turn interpolated walls into observations. There is no real-data mesh export or live Speleonaut integration.
+Run **node survey-demo.cjs --passage** to generate the fictional openexploration.passage/1 scene. It nests a centreline with local magnetic axes in metres. Section records include station ID, facing azimuth in degrees, LRUD in metres, source and first vertex index. Each ring starts at right and proceeds toward up. The interpolation layer holds vertices, zero-based triangles and station pairs. Gaps carry reasons. All inputs in the demonstration are synthetic. Keep this evidence boundary intact in a viewer. Never close open ends automatically or turn interpolated walls into observations. Use Export 3D for reviewed local model files. The original passage JSON command generates fictional geometry only.
 
 ## Explore a TML survey in 3D
 

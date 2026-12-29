@@ -457,3 +457,25 @@
   border-radius: 7px;
   margin: 6px 0;
 }
+.oe-export {
+  margin: 10px 0 16px;
+  padding: 16px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 12px;
+  background: var(--background-secondary);
+}
+.oe-export label {
+  display: block;
+  margin: 10px 0;
+}
+.oe-export input:disabled {
+  opacity: 0.45;
+}
+.oe-export code {
+  overflow-wrap: anywhere;
+  display: block;
+  margin: 10px 0;
+}
+.oe-export button {
+  margin-right: 6px;
+}

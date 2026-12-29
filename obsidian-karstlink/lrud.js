@@ -48,7 +48,12 @@ function localStore(app, bytes) {
     if (entry === null) delete values[id]
     else values[id] = latest[id]
   }
-  return { values, write, persistent }
+  return {
+    values,
+    write,
+    persistent,
+    current: () => JSON.stringify(read()) === JSON.stringify(values),
+  }
 }
 // Vertical ring seen looking along the incoming leg. Cardinal points are
 // right, up, left and down. Intermediate vertices are modelled, never shots.
@@ -128,8 +133,8 @@ function reconstruct(part, values = {}, assumed = null) {
   }
   return { sections, spans, gaps, hypothetical: !!assumed }
 }
-function scene(part, values = {}) {
-  const model = reconstruct(part, values)
+function scene(part, values = {}, assumed = null) {
+  const model = reconstruct(part, values, assumed)
   const vertices = [],
     triangles = [],
     offset = new Map()

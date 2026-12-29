@@ -209,6 +209,14 @@ function graph(records, base) {
   }
 }
 async function save(root, files, home = homedir()) {
+  return saveFiles(root, files, home, ['catalog.ttl', 'catalog.jsonld'])
+}
+async function saveFiles(root, files, home, names) {
+  if (
+    !names.length ||
+    names.some((n) => !/^[a-z0-9.-]+$/.test(n) || n.startsWith('.'))
+  )
+    throw Error('Invalid filename')
   const parent = await fs.realpath(home)
   const dest = path.join(
     parent,
@@ -218,7 +226,7 @@ async function save(root, files, home = homedir()) {
   if (!path.isAbsolute(rel) && !rel.startsWith('..' + path.sep))
     throw Error('Output must be outside this vault.')
   await fs.mkdir(dest, { mode: 0o700 })
-  for (const name of ['catalog.ttl', 'catalog.jsonld'])
+  for (const name of names)
     await fs.writeFile(path.join(dest, name), files[name], {
       flag: 'wx',
       mode: 0o600,
@@ -233,6 +241,7 @@ module.exports = {
   select,
   graph,
   save,
+  saveFiles,
   inspect,
   reconcile,
   safeFolder,

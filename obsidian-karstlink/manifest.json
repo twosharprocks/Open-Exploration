@@ -1,9 +1,9 @@
 {
   "id": "openexploration-karstlink",
   "name": "OpenExploration KarstLink",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "minAppVersion": "1.6.0",
-  "description": "Explore LRUD passage models, 3D TML surveys, cave maps and relationships. Edit metadata and review local KarstLink exports.",
+  "description": "Explore TML surveys and maps, export LRUD models as glTF or GLB, and review KarstLink records.",
   "author": "OpenExploration",
   "authorUrl": "https://github.com/twosharprocks/Open-Exploration",
   "isDesktopOnly": true

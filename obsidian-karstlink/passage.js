@@ -163,6 +163,8 @@ function controls({ el, btn, parent, part, store, redraw }) {
   const extra = el(container, 'div')
   const state = { model: null }
   function refresh() {
+    state.assumed = assumed
+    state.preview = mode.selectedIndex === 3
     state.model = reconstruct(part, store.values, assumed)
     const { sections, spans, gaps } = state.model
     status.textContent =

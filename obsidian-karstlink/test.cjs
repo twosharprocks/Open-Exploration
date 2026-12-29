@@ -205,7 +205,7 @@ async function ui(t, editing = false) {
     [...doc.querySelectorAll('button')]
       .find((b) => b.textContent.includes(s))
       .click()
-  if (editing) return { doc, click, wait, dir, plugin }
+  if (editing) return { doc, click, wait, dir, plugin, home }
   assert.equal(doc.querySelector('.mod-cta').disabled, true)
   doc.querySelectorAll('input[type=checkbox]').forEach((box) => box.click())
   click('Review export')
@@ -804,4 +804,130 @@ test('packaged viewer keeps assumptions transient and session readings separate'
   await wait('Fictional')
   assert.equal(doc.querySelectorAll('[data-section]').length, 44)
   assert.deepEqual(await fs.readFile(file), original)
+})
+const gltf = require('./gltf')
+function readGLB(data) {
+  assert.equal(data.toString('ascii', 0, 4), 'glTF')
+  assert.equal(data.readUInt32LE(4), 2)
+  assert.equal(data.readUInt32LE(8), data.length)
+  const end = 20 + data.readUInt32LE(12)
+  assert.equal(end % 4, 0)
+  assert.equal(data.toString('ascii', 16, 20), 'JSON')
+  const doc = JSON.parse(data.toString('utf8', 20, end))
+  assert.equal(data.toString('ascii', end + 4, end + 7), 'BIN')
+  const bin = data.subarray(end + 8)
+  assert.equal(data.readUInt32LE(end), bin.length)
+  assert.equal(doc.buffers[0].byteLength, bin.length)
+  return { doc, bin }
+}
+test('glTF and GLB use identical buffers and preserve scale, axes, normals and gaps', () => {
+  const part = tml.solve(demo3.rows(true)).parts[0]
+  const files = gltf.generate(
+    part,
+    {},
+    { format: 'both', line: true, samples: true, sidecar: true },
+  )
+  const { doc, bin } = readGLB(files['passage.glb'])
+  const text = JSON.parse(files['passage.gltf'])
+  const uri = text.buffers[0].uri
+  delete text.buffers[0].uri
+  assert.deepEqual(text, doc)
+  assert.deepEqual(Buffer.from(uri.split(',')[1], 'base64'), bin)
+  assert.equal(doc.nodes.length, 3)
+  assert.equal(doc.accessors[2].count, 1056 * 3)
+  assert.equal(doc.asset.extras.openLegs, 11)
+  assert.equal(doc.accessors[0].count, 688)
+  const manifest = JSON.parse(files['passage.scene.json'])
+  assert.equal(manifest.spans.length, 33)
+  assert.equal(manifest.stations[1].position.join(','), '6,-3,-5')
+  assert.ok(!JSON.stringify(manifest).includes('latitude'))
+  for (const mesh of doc.meshes) {
+    const prim = mesh.primitives[0]
+    const normal = doc.accessors[prim.attributes.NORMAL]
+    const start = doc.bufferViews[normal.bufferView].byteOffset
+    for (let i = 0; i < normal.count; i++) {
+      const length = Math.hypot(
+        ...[0, 4, 8].map((k) => bin.readFloatLE(start + 12 * i + k)),
+      )
+      assert.ok(Math.abs(length - 1) < 1e-6)
+    }
+    const idx = doc.accessors[prim.indices]
+    const off = doc.bufferViews[idx.bufferView].byteOffset
+    for (let i = 0; i < idx.count; i++)
+      assert.ok(bin.readUInt32LE(off + 4 * i) < normal.count)
+  }
+})
+test('assumptions require confirmation and cannot be exported as LRUD samples', () => {
+  const part = tml.solve(demo3.rows()).parts[0]
+  const options = { assumed: [2, 2, 1, 1] }
+  assert.throws(() => gltf.generate(part, {}, {}))
+  assert.throws(() => gltf.generate(part, {}, options))
+  assert.throws(() =>
+    gltf.generate(
+      part,
+      {},
+      { ...options, samples: true, confirmAssumed: true },
+    ),
+  )
+  const files = gltf.generate(part, {}, { ...options, confirmAssumed: true })
+  assert.deepEqual(Object.keys(files), ['hypothetical-passage.glb'])
+  assert.match(
+    readGLB(files['hypothetical-passage.glb']).doc.nodes[0].name,
+    /HYPOTHETICAL/,
+  )
+  const lines = gltf.generate(part, {}, { surface: false, line: true })
+  assert.deepEqual(Object.keys(lines), ['survey-guides.glb'])
+})
+test('packaged 3D export prompts before writing outside the vault', async (t) => {
+  const { plugin, doc, home, click, wait } = await ui(t, true)
+  plugin.app.workspace.getActiveFile = () => null
+  plugin.commands['survey-3d']()
+  await wait('Try LRUD demo')
+  click('Try LRUD demo')
+  click('Export 3D')
+  const button = doc.querySelector('.oe-export .mod-cta')
+  assert.equal(button.disabled, true)
+  const checks = doc.querySelectorAll('.oe-export input')
+  checks[4].click()
+  assert.equal(button.disabled, false)
+  checks[3].click()
+  assert.equal(button.disabled, true)
+  checks[4].click()
+  click('Export locally')
+  await wait('Exported demo-passage.glb')
+  const dest = path.join(
+    home,
+    (await fs.readdir(home)).find((s) => s.startsWith('KarstLink-')),
+  )
+  assert.deepEqual((await fs.readdir(dest)).sort(), [
+    'demo-passage.glb',
+    'demo-passage.scene.json',
+  ])
+  assert.equal(
+    readGLB(await fs.readFile(path.join(dest, 'demo-passage.glb'))).doc.nodes
+      .length,
+    1,
+  )
+})
+test('changed TML blocks export after review', async (t) => {
+  const { plugin, doc, home, dir, click, wait } = await ui(t, true)
+  const folder = path.join(dir, '..', '3 - Files')
+  await fs.mkdir(folder)
+  const file = path.join(folder, 'saved.tml')
+  await fs.writeFile(file, demo3.archive())
+  plugin.app.workspace.getActiveFile = () => null
+  plugin.commands['survey-3d']()
+  await wait('Choose a TML')
+  const picker = doc.querySelector('[aria-label="TML survey"]')
+  picker.selectedIndex = 1
+  await picker.onchange()
+  click('Export 3D')
+  await fs.writeFile(file, demo3.archive(true))
+  const checks = doc.querySelectorAll('.oe-export input')
+  assert.equal(checks[0].disabled, true)
+  assert.equal(checks[1].checked, true)
+  checks[4].click()
+  click('Export locally')
+  await wait('survey changed')
+  assert.deepEqual(await fs.readdir(home), ['vault'])
 })
