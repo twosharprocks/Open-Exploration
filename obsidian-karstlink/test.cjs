@@ -677,3 +677,131 @@ test('packaged 3D command loads local survey, switches views and inspects branch
     '290',
   )
 })
+const lrud = require('./lrud')
+function straight() {
+  const rows = demo3
+    .rows()
+    .slice(0, 4)
+    .map((r) => ({
+      ...r,
+      az: 0,
+      depth: 0,
+      profile: 'VERTICAL',
+      lrud: [2, 3, 4, 1],
+    }))
+  return tml.solve(rows).parts[0]
+}
+test('vertical asymmetric sections honour all four measured offsets', () => {
+  const part = straight()
+  const mesh = lrud.scene(part)
+  const v = mesh.interpolation.vertices
+  assert.deepEqual(v[0], [3, 0, 0])
+  for (const [i, pt] of [
+    [4, [0, 0, 4]],
+    [8, [-2, 0, 0]],
+    [12, [0, 0, -1]],
+  ])
+    assert.ok(Math.hypot(...v[i].map((x, j) => x - pt[j])) < 1e-8)
+  assert.equal(mesh.interpolation.triangles.length, 96)
+  assert.equal(mesh.interpolation.spans.length, 3)
+  assert.equal(mesh.sections[0].source, 'TML')
+  for (const face of mesh.interpolation.triangles)
+    assert.ok(face.every((i) => i >= 0 && i < v.length))
+})
+test('partial, zero and unknown profiles are not fabricated', () => {
+  for (const dims of [
+    [0, 0, 0, 0],
+    [null, 2, 3, 1],
+    [1, -1, 3, 2],
+    [NaN, 1, 1, 1],
+  ]) {
+    const p = straight()
+    p.stations[1].lrud = dims
+    const result = lrud.reconstruct(p)
+    assert.deepEqual(result.spans, [{ from: 2, to: 3 }])
+  }
+  const p = straight()
+  p.stations[1].profile = 'unknown'
+  assert.equal(lrud.reconstruct(p).sections.size, 3)
+})
+test('fork, sharp reversal and closure do not generate a connecting surface', () => {
+  const p = straight()
+  p.stations[3].from = 1
+  p.gaps.push({ from: 2, to: 3, error: 1 })
+  assert.deepEqual(lrud.reconstruct(p).spans, [{ from: 0, to: 1 }])
+  const r = straight()
+  r.stations[2].az = 180
+  assert.equal(lrud.reconstruct(r).spans.length, 1)
+})
+test('TML with LRUD round trips and separates gaps from faces', () => {
+  const rows = tml.parse(tml.unpack(demo3.archive(true)), Parser)
+  const mesh = lrud.scene(tml.solve(rows).parts[0])
+  assert.equal(mesh.sections.length, 44)
+  assert.equal(mesh.interpolation.spans.length, 33)
+  assert.equal(mesh.gaps.length, 11)
+  assert.equal(mesh.interpolation.triangles.length, 1056)
+  assert.deepEqual(mesh.sections[0].lrud, [2.4, 3.9, 2.4, 2.5])
+})
+test('local readings are isolated by archive revision, with stale saves rejected', () => {
+  const database = new Map()
+  const app = {
+    loadLocalStorage: (k) => database.get(k),
+    saveLocalStorage: (k, v) => database.set(k, v),
+  }
+  const open = (s = 'a') => lrud.localStore(app, Buffer.from(s))
+  const a = open(),
+    b = open()
+  a.write(1, [1, 2, 3, 4])
+  assert.throws(() => b.write(2, [1, 1, 1, 1]))
+  assert.deepEqual(open().values[1], [1, 2, 3, 4])
+  assert.deepEqual(open('b').values, {})
+  assert.throws(() => a.write(3, [0, 1, 2, 3]))
+  a.write(1, null)
+  assert.deepEqual(open().values, {})
+})
+test('packaged viewer keeps assumptions transient and session readings separate', async (t) => {
+  const { plugin, doc, dir, click, wait } = await ui(t, true)
+  const folder = path.join(dir, '..', '3 - Files')
+  await fs.mkdir(folder)
+  const original = demo3.archive()
+  const file = path.join(folder, 'demo.tml')
+  await fs.writeFile(file, original)
+  plugin.app.workspace.getActiveFile = () => null
+  plugin.commands['survey-3d']()
+  await wait('Choose a TML')
+  const picker = doc.querySelector('[aria-label="TML survey"]')
+  picker.selectedIndex = 1
+  await picker.onchange()
+  const mode = doc.querySelector('[aria-label="Passage mode"]')
+  assert.equal(doc.querySelectorAll('[data-section]').length, 0)
+  mode.selectedIndex = 3
+  mode.onchange()
+  click('Show assumed profile')
+  await wait('HYPOTHETICAL')
+  assert.ok(doc.querySelectorAll('[data-section]').length > 0)
+  mode.selectedIndex = 0
+  mode.onchange()
+  assert.equal(doc.querySelectorAll('[data-section]').length, 0)
+  for (const id of [0, 1]) {
+    const station = doc.querySelector('[aria-label="Station"]')
+    station.value = id
+    station.onchange()
+    doc
+      .querySelectorAll('.oe-entry input')
+      .forEach((input) => (input.value = '1.5'))
+    click('Apply for session')
+  }
+  assert.equal(
+    doc.querySelector('[data-spans]').getAttribute('data-spans'),
+    '1',
+  )
+  click('Clear local LRUD')
+  assert.equal(
+    doc.querySelector('[data-spans]').getAttribute('data-spans'),
+    '0',
+  )
+  click('Try LRUD demo')
+  await wait('Fictional')
+  assert.equal(doc.querySelectorAll('[data-section]').length, 44)
+  assert.deepEqual(await fs.readFile(file), original)
+})

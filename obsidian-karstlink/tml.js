@@ -164,6 +164,8 @@ function parse(xml, Parser) {
       az: number('Azimut'),
       inclination: number('Inclination'),
       depthIn: number('DepthIn'),
+      lrud: require('./lrud').measurements(fields),
+      profile: fields.get('Profiletype') || 'unspecified',
     }
   })
 }

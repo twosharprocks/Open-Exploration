@@ -48,11 +48,25 @@ const stations = [
   [103, 10, 34],
   [110, 17, 36],
 ]
-function rows() {
+function rows(withLRUD = false) {
   const r = stations.map(([x, y, depth, parent], i) => {
     const from = parent ?? i - 1
     const [u, v, w] = stations[from] || [0, 0, 0]
     return {
+      ...(withLRUD
+        ? {
+            profile: 'VERTICAL',
+            lrud:
+              i === 24
+                ? [0, 0, 0, 0]
+                : [
+                    2.4 + 1.1 * Math.sin(i * 0.52),
+                    2.6 + 1.3 * Math.cos(i * 0.72),
+                    2.4 + 1.6 * Math.sin(i * 0.4),
+                    1.7 + 0.8 * Math.cos(i * 0.44),
+                  ].map((v) => Number(v.toFixed(2))),
+          }
+        : {}),
       id: i,
       from,
       type: i ? 'REAL' : 'START',
@@ -68,7 +82,7 @@ function rows() {
   r.push({ ...r[0], id: r.length, from: 27, target: 9, type: 'CLOSURE' })
   return r
 }
-function archive() {
+function archive(withLRUD = false) {
   const keys = {
     ID: 'id',
     FromID: 'from',
@@ -81,13 +95,21 @@ function archive() {
     Inclination: 'inclination',
     Excluded: 'excluded',
   }
-  const body = rows()
+  const body = rows(withLRUD)
     .map(
       (r) =>
         '<SurveyData>' +
         Object.entries(keys)
           .map(([tag, k]) => '<' + tag + '>' + r[k] + '</' + tag + '>')
           .join('') +
+        (withLRUD
+          ? '<Profiletype>VERTICAL</Profiletype>' +
+            ['Left', 'Right', 'Up', 'Down']
+              .map(
+                (name, i) => '<' + name + '>' + r.lrud[i] + '</' + name + '>',
+              )
+              .join('')
+          : '') +
         '</SurveyData>',
     )
     .join('')
@@ -121,7 +143,9 @@ function archive() {
   return Buffer.concat([local, zipped, central, end])
 }
 if (require.main === module) {
-  const s = t.scene(t.solve(rows()).parts[0])
+  const s = process.argv.includes('--passage')
+    ? require('./lrud').scene(t.solve(rows(true)).parts[0])
+    : t.scene(t.solve(rows()).parts[0])
   s.evidence = 'fictional Lantern survey'
   console.log(JSON.stringify(s, null, 2))
 }

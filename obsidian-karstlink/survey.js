@@ -27,7 +27,7 @@ function colour(s, low, high) {
   return 'hsl(' + (165 + 103 * f) + ',91%,' + (62 + 11 * f) + '%)'
 }
 const metres = (x) => x.toFixed(2) + ' m'
-function viewer(c, data, el, btn) {
+function viewer(c, data, el, btn, store) {
   const toolbar = el(c, 'div', '', 'oe-bar')
   const parts = el(toolbar, 'select')
   parts.setAttribute('aria-label', 'Survey start')
@@ -49,7 +49,7 @@ function viewer(c, data, el, btn) {
       high = max('depth')
     const mid = (k) => (max(k) + min(k)) / 2
     const origin = { x: mid('x'), y: mid('y'), z: mid('z') }
-    const extent = Math.max(
+    const baseExtent = Math.max(
       0.5,
       ...stations.map((s) =>
         Math.hypot(s.x - origin.x, s.y - origin.y, s.z - origin.z),
@@ -97,8 +97,32 @@ function viewer(c, data, el, btn) {
       label.append(' ' + title)
       return box
     }
+    const skeleton = toggle('Centreline', true)
     const labels = toggle('Station IDs', stations.length <= 25)
     const closures = toggle('Closure gaps', true)
+    const passage = require('./passage')
+    let extent = baseExtent
+    const layers = passage.controls({
+      el,
+      btn,
+      parent: panel,
+      part,
+      store,
+      redraw: () => {
+        fitBounds()
+        pan = [0, 0]
+        choose(selected)
+      },
+    })
+    function fitBounds() {
+      extent = baseExtent
+      for (const v of layers.state.bounds)
+        extent = Math.max(
+          extent,
+          Math.hypot(v.x - origin.x, v.y - origin.y, v.z - origin.z),
+        )
+    }
+    fitBounds()
     const grid = el(panel, 'div', '', 'oe-3grid')
     const box = el(grid, 'div')
     const svg = tag(box, 'svg', {
@@ -126,6 +150,7 @@ function viewer(c, data, el, btn) {
       selected = s
       picker.value = s.id
       detail.replaceChildren()
+      layers.station(detail, s)
       const items = [
         ['Depth', metres(s.depth)],
         ['East', metres(s.x)],
@@ -236,12 +261,34 @@ function viewer(c, data, el, btn) {
           line(floor(v, -extent), floor(v, extent), '#24424b', 0.8)
           line(floor(-extent, v), floor(extent, v), '#24424b', 0.8)
         }
+      passage.paint(layers.state.model, {
+        tag,
+        g,
+        selected: selected.id,
+        ribs: layers.state.ribs,
+        walls: layers.state.walls,
+        project: (v) => {
+          const [x, y, z] = local(v)
+          return [290 + pan[0] + x * k, 210 + pan[1] + y * k, z]
+        },
+      })
+      if (layers.state.model.hypothetical)
+        tag(
+          g,
+          'text',
+          { x: 12, y: 17, fill: '#ffbd67' },
+          'HYPOTHETICAL · ASSUMED LRUD',
+        )
       if (closures.checked)
         for (const gap of part.gaps)
           line(coords.get(gap.from), coords.get(gap.to), '#ffae57', 2, {
             'stroke-dasharray': '4 5',
             'data-gap': gap.from,
           })
+      const showLegs =
+        skeleton.checked ||
+        !layers.state.ribs ||
+        !layers.state.model.sections.size
       const sorted = stations
         .slice(1)
         .sort((a, b) => coords.get(a.id)[2] - coords.get(b.id)[2])
@@ -249,14 +296,16 @@ function viewer(c, data, el, btn) {
         const a = coords.get(s.from),
           b = coords.get(s.id)
         const hot = selected === s || s.from === selected.id
-        line(a, b, '#0b1d27', hot ? 7 : 4)
-        line(a, b, colour(s, low, high), hot ? 4 : 2.5, { 'data-leg': s.id })
+        if (showLegs) line(a, b, '#0b1d27', hot ? 7 : 4)
+        if (showLegs)
+          line(a, b, colour(s, low, high), hot ? 4 : 2.5, { 'data-leg': s.id })
         line(a, b, 'transparent', 10, { 'data-id': s.id })
       }
       const shown = []
       for (const s of [selected, ...stations.filter((r) => r !== selected)]) {
         const [x, y] = coords.get(s.id)
         if (x < -10 || y < -10 || x > 590 || y > 430) continue
+        if (!showLegs && s !== selected) continue
         const marker = tag(g, 'circle', {
           cx: x,
           cy: y,
@@ -399,7 +448,7 @@ function viewer(c, data, el, btn) {
   el(
     c,
     'div',
-    'Shallow green → deep violet · Orange start · Dashed gaps are unadjusted closure errors. Centreline only. Unsuitable for navigation or dive planning.',
+    'Shallow green → deep violet · Orange start · Dashed gaps are unadjusted closure errors. White points show LRUD inputs. Surfaces are interpolated. Unsuitable for navigation or dive planning.',
     'oe-hint',
   )
 }
@@ -425,18 +474,24 @@ class Survey extends Modal {
       return el(c, 'p', 'Unable to list surveys. Check the attachment folder.')
     }
     if (this.closed) return
-    if (!files.length)
-      return el(
-        c,
-        'p',
-        'Add a TML archive to 3 - Files or a visible indexed folder.',
-      )
-    const picker = el(c, 'select')
+    const header = el(c, 'div', '', 'oe-bar')
+    const picker = el(header, 'select')
     picker.setAttribute('aria-label', 'TML survey')
-    el(picker, 'option', 'Choose a TML survey · ' + files.length + ' files')
+    el(picker, 'option', 'Choose a TML survey · ' + files.length + (files.length===1?' file':' files'))
     for (const file of files) el(picker, 'option', file)
     const body = el(c, 'div')
     let token = 0
+    btn(header, 'Try LRUD demo', () => {
+      token++
+      picker.selectedIndex = 0
+      body.replaceChildren()
+      el(body, 'strong', 'Fictional Lantern survey · demonstration only')
+      const bytes = require('./survey-demo.cjs').archive(true)
+      const data = t.solve(
+        t.parse(t.unpack(bytes), c.ownerDocument.defaultView.DOMParser),
+      )
+      viewer(body, data, el, btn, require('./lrud').localStore({}, bytes))
+    })
     picker.onchange = async () => {
       const n = ++token,
         file = files[picker.selectedIndex - 1]
@@ -450,7 +505,7 @@ class Survey extends Modal {
           t.parse(t.unpack(bytes), c.ownerDocument.defaultView.DOMParser),
         )
         body.replaceChildren()
-        viewer(body, data, el, btn)
+        viewer(body, data, el, btn, require('./lrud').localStore(app, bytes))
       } catch (e) {
         if (!this.closed && token === n) {
           body.replaceChildren()

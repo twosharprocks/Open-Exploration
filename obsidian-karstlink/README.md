@@ -6,6 +6,25 @@ A desktop plugin for local review of cave systems, underground cavities and entr
 
 Unpack the plugin folder into your vault’s .obsidian/plugins directory. Confirm that openexploration-karstlink contains main.js, manifest.json and styles.css. Restart Obsidian and enable **OpenExploration KarstLink** in Settings → Community plugins. Changes to plugin files can sync with a shared vault. To remove it, disable the plugin and remove its folder. It stores no decisions in the vault.
 
+## Reconstruct LRUD passages
+
+Open **Open 3D survey viewer** and choose **Try LRUD demo**. The fictional example has varying asymmetric sections, branches, a missing section and a closure. Switch between LRUD surfaces, Sections only and Centreline only. Hide the centreline to inspect the interpolated model. Orbit and zoom with the same controls as the line viewer.
+
+**Working with your own surveys**
+
+1. Choose a TML archive and a start. The section counter shows how much can be reconstructed. White points mark LRUD inputs. Curves between them and surfaces between stations are estimates. An open leg has no reconstructed wall.
+2. Select a station. In the inspector, enter four positive distances in metres from the station to the left, right, ceiling and floor. Look along the incoming magnetic bearing. A start uses its sole outgoing leg. Only enter measurements matching this convention. Zero, missing, non-finite and negative values cannot define a complete section.
+3. **Save locally** stores a separate override in this device's Obsidian vault storage, keyed to the exact archive bytes and station ID. Identical copies share entries. Editing an archive produces a new key. Clearing local application data may erase entries. **Clear local LRUD** restores the source values. No TML file changes. On hosts without the local storage API, **Apply for session** is temporary. The demo always uses temporary entries. Save before changing stations.
+4. If measured dimensions are unavailable, **Hypothetical preview** lets you specify an assumed profile in metres. Choose **Show assumed profile** to apply it to the entire current start, including stations that have measurements. Amber surfaces, dashed sections and a watermark identify this mode. Switch back to restore measured inputs. Preview assumptions never populate the local measurement store.
+
+**Model limits**
+
+The parser accepts complete positive Left, Right, Up and Down fields on VERTICAL profiles. A section is composed of four quarter ellipses with 16 vertices in a vertical plane. Only adjacent usable sections on the survey tree are joined. Missing or vertical bearings, junction departures, reversals and section planes crossing their neighbours leave gaps. Different starts and closure residuals never generate surfaces between them. The viewer does not detect every possible collision or measure the true wall between shots. No caps are added. The model is unsuitable for navigation, clearance decisions, dive planning or volume estimates.
+
+**Speleonaut prototype**
+
+Run **node survey-demo.cjs --passage** to generate the fictional openexploration.passage/1 scene. It nests a centreline with local magnetic axes in metres. Section records include station ID, facing azimuth in degrees, LRUD in metres, source and first vertex index. Each ring starts at right and proceeds toward up. The interpolation layer holds vertices, zero-based triangles and station pairs. Gaps carry reasons. All inputs in the demonstration are synthetic. Keep this evidence boundary intact in a viewer. Never close open ends automatically or turn interpolated walls into observations. There is no real-data mesh export or live Speleonaut integration.
+
 ## Explore a TML survey in 3D
 
 Run **Open 3D survey viewer** from the command palette. Choose a local archive, or right-click an indexed TML file to open it directly. In the map and relationship graph, **3D survey** opens a single linked TML or offers the library. The library includes visible indexed TML files and direct files in the vault's **3 - Files** folder. Opening the viewer closes any review session. No survey is uploaded or rewritten.

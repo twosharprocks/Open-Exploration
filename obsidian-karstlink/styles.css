@@ -415,3 +415,45 @@
     grid-template-columns: 1fr;
   }
 }
+.oe-passage {
+  margin: 8px 0;
+}
+.oe-passage .oe-dims {
+  max-width: 450px;
+  grid-template-columns: repeat(4, 1fr);
+}
+.oe-dims {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin: 6px 0;
+}
+.oe-dims label {
+  font-size: 12px;
+  margin: 0;
+}
+.oe-dims input[type='number'] {
+  width: 100%;
+  padding: 5px;
+  display: block;
+  margin-top: 2px;
+}
+.oe-entry {
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.oe-entry button {
+  margin: 3px 0;
+  max-width: 100%;
+}
+.oe-survey .oe-station {
+  max-height: 530px;
+}
+.oe-profile {
+  display: block;
+  width: 100%;
+  background: #10242b;
+  border-radius: 7px;
+  margin: 6px 0;
+}

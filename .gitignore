@@ -57,3 +57,5 @@ runs/
 !/obsidian-karstlink/tml.js
 !/obsidian-karstlink/survey.js
 !/obsidian-karstlink/survey-demo.cjs
+!/obsidian-karstlink/passage.js
+!/obsidian-karstlink/lrud.js
