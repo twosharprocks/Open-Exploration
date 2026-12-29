@@ -434,3 +434,152 @@ test('packaged explorer follows and returns from an entrance', async (t) => {
   click('Review')
   await wait('2 eligible')
 })
+const geo = require('./geo')
+const Parser = new JSDOM().window.DOMParser
+test('coordinates are strict and signed', () => {
+  assert.deepEqual(geo.position('138.5', '-35'), [138.5, -35])
+  assert.deepEqual(geo.position(0, 0), [0, 0])
+  for (const invalid of [
+    [181, 1],
+    [1, 91],
+    [null, 3],
+    ['', 0],
+    ['1.0E', 1],
+    [false, 1],
+  ])
+    assert.equal(geo.position(...invalid), null)
+})
+test('north, east and short paths around the antimeridian', () => {
+  const north = geo.project([0, 0], [0, 1])
+  assert.ok(Math.abs(north.north - 111195) < 1)
+  const across = geo.project([179.99, 0], [-179.99, 0])
+  assert.ok(Math.abs(across.east - 2223.9) < 1)
+  assert.equal(geo.project([12, 45], [12, 45]).distance, 0)
+})
+test('KML omits incomplete legs and never stitches segments or loads network links', () => {
+  const kml =
+    '<kml xmlns="http://www.opengis.net/kml/2.2"><NetworkLink><Link><href>https://example.org/</href></Link></NetworkLink>' +
+    ['0,0,5 1,1,2', '1,1', '1,2 2,3']
+      .map(
+        (v) => '<LineString><coordinates>' + v + '</coordinates></LineString>',
+      )
+      .join('') +
+    '</kml>'
+  const g = geo.parseGeometry('test.kml', kml, Parser)
+  assert.equal(g.skipped, 1)
+  assert.deepEqual(g.lines, [
+    [
+      [0, 0],
+      [1, 1],
+    ],
+    [
+      [1, 2],
+      [2, 3],
+    ],
+  ])
+  const scene = geo.scene([0, 0], g)
+  assert.equal(scene.lines.length, 2)
+  assert.equal(scene.frame.vertical, null)
+  assert.equal(scene.lines[0][0].length, 2)
+})
+test('GPX routes, tracks and waypoints keep separate identities', () => {
+  const g = geo.parseGeometry(
+    'ex.gpx',
+    '<gpx><wpt lat="4" lon="5"/><trk><trkseg><trkpt lat="3" lon="1"/><trkpt lat="2" lon="4"/></trkseg></trk><rte><rtept lat="1" lon="0"/><rtept lat="2" lon="1"/></rte></gpx>',
+    Parser,
+  )
+  assert.deepEqual(g.points, [[5, 4]])
+  assert.equal(g.lines.length, 2)
+  assert.deepEqual(g.lines[0][0], [1, 3])
+})
+test('CRS84 GeoJSON collection, invalid positions and unsafe XML', () => {
+  const g = geo.parseGeometry(
+    'a.geojson',
+    JSON.stringify({
+      type: 'FeatureCollection',
+      crs: { properties: { name: 'urn:ogc:def:crs:OGC:1.3:CRS84' } },
+      features: [
+        {
+          type: 'Feature',
+          geometry: {
+            type: 'MultiLineString',
+            coordinates: [
+              [
+                [0, 0],
+                [1, 2],
+              ],
+              [
+                [3, 4],
+                [5, 6],
+              ],
+            ],
+          },
+        },
+      ],
+    }),
+  )
+  assert.equal(g.count, 4)
+  for (const xml of [
+    '<!DOCTYPE kml><kml/>',
+    '<kml>',
+    '<kml><Point><coordinates>10,120</coordinates></Point></kml>',
+  ])
+    assert.throws(() => geo.parseGeometry('a.kml', xml, Parser))
+  assert.throws(() =>
+    geo.parseGeometry(
+      'a.geojson',
+      '{"type":"Point","crs":{"name":"EPSG:3857"},"coordinates":[0,1]}',
+    ),
+  )
+  assert.throws(() => geo.parseGeometry('a.geojson', ' '.repeat(geo.limit + 1)))
+})
+test('geographic details are absent from standard review and RDF', () => {
+  const raw = note('demo', 'latitude: 22.09331\nlongitude: 130.00312')
+  assert.ok(!inspect(raw, 'demo').links)
+  const r = inspect(raw, 'demo', true)
+  assert.deepEqual(r.links.point, [130.00312, 22.09331])
+  assert.ok(!JSON.stringify(graph([r], base)).includes('22.09331'))
+})
+test('packaged map reads only a selected file, then can navigate to a neighbour', async (t) => {
+  const { doc, plugin, dir, wait, click } = await ui(t, true)
+  const file = { path: '1 - Published/path.geojson' }
+  const vault = plugin.app.vault
+  vault.getFiles = () => [file]
+  vault.getFileByPath = (path) => (path === file.path ? file : { path })
+  await fs.writeFile(
+    path.join(dir, 'a.md'),
+    note(
+      'demo',
+      'latitude: 1\nlongitude: 2\nexperiences: {surveys: ["[[path.geojson]]"]}',
+    ),
+  )
+  await fs.writeFile(
+    path.join(dir, 'b.md'),
+    note('east', 'latitude: 1.001\nlongitude: 2'),
+  )
+  await fs.writeFile(
+    path.join(dir, 'path.geojson'),
+    '{"type":"LineString","coordinates":[[2,1],[2,1.002]]}',
+  )
+  let reads = 0
+  const original = vault.read
+  vault.read = (f) => {
+    reads++
+    return original(f)
+  }
+  plugin.app.workspace.getActiveFile = () => null
+  plugin.commands.geography()
+  await wait('Local only')
+  assert.equal(reads, 0)
+  assert.equal(doc.querySelectorAll('.oe-dot').length, 1)
+  const picker = doc.querySelector('.oe-geo select')
+  picker.selectedIndex = 1
+  await picker.onchange()
+  assert.equal(reads, 1)
+  assert.equal(doc.querySelectorAll('.oe-track').length, 1)
+  click('+')
+  doc.querySelector('.oe-place').click()
+  assert.equal(doc.querySelectorAll('.oe-track').length, 0)
+  click('Relationships')
+  await wait('Maps & surveys')
+})

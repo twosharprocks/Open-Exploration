@@ -126,6 +126,11 @@ function show(modal, el, btn) {
     back.disabled = !history.length
     const heading = el(panel, 'div', '', 'oe-bar')
     el(heading, 'strong', current.title)
+    btn(heading, 'Map', () => {
+      modal.focus = current.file
+      modal.exploring = 'map'
+      require('./map').show(modal, el, btn)
+    })
     btn(heading, 'Open note', async () => {
       const file = app.vault.getFileByPath(current.file)
       if (!file) return new Notice('Record unavailable. Refresh the graph.')

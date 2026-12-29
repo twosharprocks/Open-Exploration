@@ -78,12 +78,13 @@ function extract(data, raw) {
       assets.push({ name, label: section })
     }
     const plain = line.match(
-      /^(?:[-*] )?(?:[^:]+:\s*)?([^:\[\]]+\.(?:tml|kml|kmz|th2?|svx|3d|cave|tro|plt))\s*$/i,
+      /^(?:[-*] )?(?:[^:]+:\s*)?([^:\[\]]+\.(?:tml|kml|geojson|gpx|kmz|th2?|svx|3d|cave|tro|plt))\s*$/i,
     )
     if (plain) assets.push({ name: plain[1], label: section })
   }
   const region = list(data.region)[0] || list(data.country)[0]
   return {
+    point: require('./geo').position(data.longitude, data.latitude),
     refs,
     assets,
     legacy: list(data['catalog-type'])[0]?.replaceAll('-', '_'),
@@ -132,7 +133,7 @@ function build(rows, files = []) {
   for (const f of files) {
     if (
       !safe(f.path) ||
-      !/\.(?:pdf|jpe?g|png|webp|gif|tiff?|tml|kml|kmz|th2?|svx|3d|cave|tro|plt|dxf|svg|csv|dat|lox)$/i.test(
+      !/\.(?:pdf|jpe?g|png|webp|gif|tiff?|tml|kml|geojson|gpx|kmz|th2?|svx|3d|cave|tro|plt|dxf|svg|csv|dat|lox)$/i.test(
         f.path,
       )
     )

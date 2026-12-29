@@ -70,6 +70,8 @@ class Review extends Modal {
         this.rows = rows
         this.picks.clear()
         this.page = 0
+        if (this.exploring === 'map')
+          return require('./map').show(this, el, btn)
         if (this.exploring) return require('./explorer').show(this, el, btn)
         if (this.startEditor) {
           this.startEditor = false
@@ -339,10 +341,21 @@ module.exports = class KarstLink extends Plugin {
       }
       this.active?.close()
       this.active = new Review(this.app, folder, focus)
-      this.active.exploring = startEditor === 'explore'
+      this.active.exploring =
+        startEditor === 'map' ? 'map' : startEditor === 'explore'
       this.active.startEditor = startEditor === true
       this.active.open()
     }
+    this.addCommand({
+      id: 'geography',
+      name: 'Explore nearby caves and surveys',
+      callback: () => {
+        const file = this.app.workspace.getActiveFile()
+        if (file?.extension === 'md' && safeFolder(file.parent?.path))
+          open(file.parent.path, file.path, 'map')
+        else open('1 - Published', undefined, 'map')
+      },
+    })
     this.addCommand({
       id: 'explore',
       name: 'Explore cave relationships',
@@ -390,6 +403,13 @@ module.exports = class KarstLink extends Plugin {
     })
     this.registerEvent(
       this.app.workspace.on('file-menu', (menu, file) => {
+        if (file instanceof TFolder && safeFolder(file.path))
+          menu.addItem((item) =>
+            item
+              .setTitle('Explore nearby caves and surveys')
+              .setIcon('map')
+              .onClick(() => open(file.path, undefined, 'map')),
+          )
         if (file instanceof TFolder && safeFolder(file.path))
           menu.addItem((item) =>
             item

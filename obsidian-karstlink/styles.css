@@ -203,3 +203,124 @@
   font-size: 11px;
   color: var(--text-muted);
 }
+.oe-karst .oe-geo {
+  margin: 14px 0 6px;
+}
+.oe-karst .oe-geo > .oe-bar {
+  margin-bottom: 9px;
+}
+.oe-karst .oe-geo select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.oe-karst .oe-layers label {
+  margin: 0 6px 0 0;
+  font-size: var(--font-ui-small);
+}
+.oe-karst .oe-atlas {
+  display: grid;
+  grid-template-columns: minmax(0, 1.52fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.oe-karst .oe-chart {
+  background: #112a33;
+  border-radius: 12px;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  touch-action: none;
+  cursor: grab;
+  margin-bottom: 10px;
+  user-select: none;
+}
+.oe-karst .oe-chart:active {
+  cursor: grabbing;
+}
+.oe-karst .oe-chart text {
+  font: 11px var(--font-interface, sans-serif);
+  fill: #cae5e7;
+  paint-order: stroke;
+  stroke: #112a33;
+  stroke-width: 3px;
+  pointer-events: none;
+}
+.oe-karst .oe-chart .oe-caption {
+  fill: white;
+  font-weight: 600;
+}
+.oe-karst .oe-gridline {
+  stroke: #23434c;
+}
+.oe-karst .oe-ring {
+  fill: none;
+  stroke: #52747b;
+  stroke-dasharray: 4 3;
+}
+.oe-karst .oe-geo .oe-Recorded {
+  --tone: #51cb98;
+}
+.oe-karst .oe-geo .oe-Possible {
+  --tone: #ffa95f;
+  stroke-dasharray: 6 4;
+}
+.oe-karst .oe-geo .oe-Leads {
+  --tone: #d5a2ff;
+  stroke-dasharray: 2 4;
+}
+.oe-karst .oe-geo .oe-Nearby {
+  --tone: #b5ced3;
+}
+.oe-karst .oe-edge {
+  stroke: var(--tone);
+  stroke-width: 1.8;
+}
+.oe-karst .oe-dot {
+  cursor: pointer;
+  fill: var(--tone);
+  stroke: #112a33;
+  stroke-width: 1.5;
+}
+.oe-karst .oe-dot:hover,
+.oe-karst .oe-highlight {
+  stroke: white;
+  stroke-width: 3;
+}
+.oe-karst .oe-track {
+  fill: none;
+  stroke: #52efff;
+  stroke-width: 2.3;
+  stroke-linejoin: round;
+}
+.oe-karst .oe-fix {
+  fill: #52efff;
+}
+.oe-karst .oe-anchor {
+  fill: #ff745a;
+  stroke: white;
+  stroke-width: 1.8;
+  pointer-events: none;
+}
+.oe-karst .oe-locations {
+  max-height: min(36vh, 340px);
+  overflow: auto;
+}
+.oe-karst button.oe-place {
+  white-space: normal;
+  height: auto;
+  width: 100%;
+  padding: 9px 12px;
+  overflow-wrap: anywhere;
+  align-items: stretch;
+  flex-direction: column;
+  text-align: left;
+  border-left: 4px solid var(--tone);
+  margin-bottom: 5px;
+}
+.oe-karst .oe-place small {
+  color: var(--text-muted);
+}
+@media (max-width: 720px) {
+  .oe-karst .oe-atlas {
+    grid-template-columns: 1fr;
+  }
+}

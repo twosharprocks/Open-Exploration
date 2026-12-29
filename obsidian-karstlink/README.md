@@ -6,6 +6,24 @@ A desktop plugin for local review of cave systems, underground cavities and entr
 
 Unpack the plugin folder into your vault’s .obsidian/plugins directory. Confirm that openexploration-karstlink contains main.js, manifest.json and styles.css. Restart Obsidian and enable **OpenExploration KarstLink** in Settings → Community plugins. Changes to plugin files can sync with a shared vault. To remove it, disable the plugin and remove its folder. It stores no decisions in the vault.
 
+## Map nearby caves and surveys
+
+Open a saved cave record and run **Explore nearby caves and surveys**. You can also right-click a public folder or choose **Map** in the relationship explorer. All processing stays on the desktop. The view uses a north-up distance grid and requests no external map tiles. Coordinates can be sensitive even when export is blocked. Check your screen before presenting or capturing it.
+
+* Search by name, alias or ID. The red centre is the selected record. The two rings mark half and all of the search radius. Use + and − to change the radius from 25 m to 500 km. Drag to move the view. Recenter restores the selected origin. Panning leaves the search radius anchored to that origin.
+* Choose a marker or nearby record to centre on it. Use Back to return. The list also provides access to coincident markers. **Linked** includes records outside the radius and records with no position. Map checkboxes control the drawing only. Recorded links, explicit possibilities and shared-name leads have separate controls. Proximity creates no relationship.
+* **Geometry sources** finds records with linked KML, GPX or GeoJSON. Select a file in the local geometry menu to read it. **Fit geometry** sets the radius to show the file around the origin. If the note has no coordinates, the first geometry vertex becomes the labelled fallback origin. Check the source before interpreting any trace. A track may be on the surface. No lines between records represent measured passages.
+* Link a file under a Maps or Survey heading, or in experiences.surveys. The viewer reads one selected Obsidian-indexed file at a time. It supports KML points, LineStrings and gx tracks, GPX waypoints, routes and track segments, and GeoJSON points and lines in WGS84 longitude/latitude. Incomplete KML lines are skipped. External links, network layers, polygons, compressed archives and TML shot reconstruction are outside this version. The limit is 4 MiB and 50,000 vertices per file.
+* Use **Relationships** for other attachments and **Refresh** to reread notes. No local map state is saved or added to RDF. Distances are approximate surface distances on a sphere. This view is unsuitable for navigation, dive planning or assessing safe access.
+
+## Proposed Speleonaut plan interface
+
+The [Speleonaut handoff](https://github.com/twosharprocks/Speleonaut/blob/main/docs/RESUME.md) calls for separating observations, models and inferred links. This plugin implements a candidate 2D data boundary, with no runtime dependency on a viewer. Run **node plan-demo.cjs** for a wholly synthetic example. It has five independent polylines, including a deliberate gap. It accepts no vault input.
+
+The openexploration.plan/1 object uses local east and north in metres, projected from the selected origin using a spherical azimuthal equidistant projection with radius 6,371,008.8 m. The origin is local zero. Distances are preserved from the origin, with increasing transverse distortion at greater distances. No absolute coordinates, filenames, note IDs, edges, inferred joins, widths, walls or depths are included. A null vertical frame means unknown. Never fill it using a constant dive depth. A consuming viewer should keep segments separate, label the evidence and avoid welding endpoints. These dimensions alone cannot generate a surveyed 3D cave.
+
+The plugin keeps real plans in memory. Even relative geometry can identify a site. A future interchange process needs reviewed rights, licence, attribution, intended audience, version, accuracy, source frame and anchor controls before distribution. There is no real-data scene export or approved Speleonaut API here.
+
 ## Explore cave relationships
 
 From a saved cave note, open the command palette and choose **Explore cave relationships**. Alternatively, right-click a public folder or select **Explore** from review. Entering the explorer clears pending export selections. The graph uses saved records in one folder. Refresh after editing.

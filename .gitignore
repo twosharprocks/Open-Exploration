@@ -51,3 +51,6 @@ runs/
 !/obsidian-karstlink/editor.js
 !/obsidian-karstlink/network.js
 !/obsidian-karstlink/explorer.js
+!/obsidian-karstlink/map.js
+!/obsidian-karstlink/geo.js
+!/obsidian-karstlink/plan-demo.cjs
