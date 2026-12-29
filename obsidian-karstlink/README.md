@@ -6,6 +6,23 @@ A desktop plugin for local review of cave systems, underground cavities and entr
 
 Unpack the plugin folder into your vault’s .obsidian/plugins directory. Confirm that openexploration-karstlink contains main.js, manifest.json and styles.css. Restart Obsidian and enable **OpenExploration KarstLink** in Settings → Community plugins. Changes to plugin files can sync with a shared vault. To remove it, disable the plugin and remove its folder. It stores no decisions in the vault.
 
+## Explore cave relationships
+
+From a saved cave note, open the command palette and choose **Explore cave relationships**. Alternatively, right-click a public folder or select **Explore** from review. Entering the explorer clears pending export selections. The graph uses saved records in one folder. Refresh after editing.
+
+Search by name, alias, system label or ID. Use the menu to browse systems, entrances, maps and surveys, possibilities or shared names. Select a card to centre the graph on it. Use Back to retrace your steps. Each card shows the source of its relationship. Up to six neighbours appear per page.
+
+| Display | Meaning |
+| --- | --- |
+| Solid green | Recorded parent, component, entrance, related system or companion record. Links are navigable in both directions. |
+| Solid blue | Local survey notes or map files. Select a file to open it in an Obsidian tab if a viewer is available. |
+| Dashed orange | A possible connection explicitly saved in the metadata editor. |
+| Dotted purple | A research lead based only on matching system name and region, with no other direct relationship indexed. |
+
+To record a hypothesis, choose **Edit metadata**, search under **Possible connections**, select the target, preview and save. This stores its ID under relationships.potential_connections on the current note. The reverse view is computed. No reciprocal edit, physical connection or safe route is implied. The explorer never infers links from coordinates. Neither leads nor hypotheses are included in the KarstLink RDF export.
+
+Survey sources include experiences.surveys, local links under Maps and Survey headings and supported survey filenames. Place a local wikilink under a Survey heading to add a reference. The explorer skips external URLs, inaccessible paths and ambiguous filenames. A missing reference count is a prompt to check the note. It does not establish that the survey is missing. Legacy wikilinks and companion records can be explored without rewriting them. Private folders and hidden records stay excluded.
+
 ## Edit a record
 
 1. Open a saved note and choose **Edit current record metadata** from the command palette, or choose **Edit metadata** on a review card. Visible version 1 records with unique IDs can be edited. IDs stay fixed.

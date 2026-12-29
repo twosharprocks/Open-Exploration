@@ -1,9 +1,9 @@
 {
   "id": "openexploration-karstlink",
   "name": "OpenExploration KarstLink",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "minAppVersion": "1.6.0",
-  "description": "Edit and validate cave metadata, review individual releases and export local Turtle and JSON-LD graphs.",
+  "description": "Explore cave relationships and surveys, edit metadata, review individual releases and export local Turtle and JSON-LD graphs.",
   "author": "OpenExploration",
   "authorUrl": "https://github.com/twosharprocks/Open-Exploration",
   "isDesktopOnly": true

@@ -49,7 +49,7 @@ function parse(raw) {
   return data
 }
 const cavity = (kind) => ['underground_cavity', 'cave_system'].includes(kind)
-function inspect(raw, file) {
+function inspect(raw, file, explore = false) {
   const d = parse(raw)
   const id = token(d.id) ? d.id : ''
   if (
@@ -82,6 +82,7 @@ function inspect(raw, file) {
     title,
     kind: typeof kind === 'string' ? kind : '',
     issues,
+    ...(explore ? { links: require('./network').extract(d, raw) } : {}),
     credit: clean(credit) ? credit : '',
     licence: https(licence) ? licence : '',
     saved: createHash('sha256')
@@ -111,7 +112,7 @@ const safeFolder = (name) =>
   name
     .split('/')
     .every((part) => part && !/^\.|private|unpublished/i.test(part))
-async function scan(root, folder, progress = () => {}) {
+async function scan(root, folder, progress = () => {}, explore = false) {
   if (!safeFolder(folder))
     throw Error('Choose a public subfolder, not the vault root.')
   let dir = await fs.realpath(root)
@@ -135,7 +136,7 @@ async function scan(root, folder, progress = () => {}) {
           const file = folder + '/' + e.name
           const raw = await fs.readFile(path.join(dir, e.name))
           try {
-            return inspect(raw, file)
+            return inspect(raw, file, explore)
           } catch {
             return {
               file,

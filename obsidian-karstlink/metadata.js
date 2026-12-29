@@ -11,6 +11,7 @@ const fields = {
   'relationships.part_of': 'Parent',
   'relationships.components': 'Components',
   'relationships.entrances': 'Entrances',
+  'relationships.potential_connections': 'Possible connections',
   'relationships.related_systems': 'Related systems',
   'provenance.contributor': 'Contributor credit',
   'permissions.licence': 'Licence URL',

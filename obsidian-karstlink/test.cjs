@@ -181,6 +181,7 @@ async function ui(t, editing = false) {
     vault: {
       adapter: new FileSystemAdapter(),
       getFolderByPath: () => true,
+      getFiles: () => [],
       getFileByPath: (path) => ({ path }),
       read: (file) => fs.readFile(path.join(root, file.path), 'utf8'),
       async process(file, fn) {
@@ -331,4 +332,105 @@ test('cancel and concurrent changes leave disk intact', async (t) => {
     await fs.readFile(file, 'utf8'),
     note().toString() + 'concurrent',
   )
+})
+const network = require('./network')
+function sample(name, extra = '', body = '') {
+  return inspect(
+    Buffer.from(
+      note(name, extra)
+        .toString()
+        .replace('Lantern "Test" Å', name)
+        .replace('part_of: demo', 'part_of: null') + body,
+    ),
+    'Public/' + name + '.md',
+    true,
+  )
+}
+test('bidirectional system, component, entrance and companion navigation', () => {
+  const rows = [
+    inspect(note(), 'Public/a.md', true),
+    inspect(note('east'), 'Public/b.md', true),
+    sample('alt', 'canonical_record: "[[b]]"'),
+  ]
+  const graph = network.build(rows)
+  const parent = graph.find((r) => r.id === 'demo')
+  const entrance = graph.find((r) => r.id === 'east')
+  assert.equal(parent.edges.length, 1)
+  assert.equal(parent.edges[0].label, 'Entrance')
+  assert.deepEqual(
+    entrance.edges.map((e) => e.label),
+    ['Companion record', 'Parent'],
+  )
+})
+test('leads require same region and system name and cannot replace explicit links', () => {
+  const area = 'region: North\nsystem_name: Lantern'
+  const a = sample('demo', area),
+    b = sample('west', area),
+    c = sample('south', area.replace('North', 'South'))
+  assert.equal(
+    network.build([a, b, c]).find((r) => r.id === 'demo').edges.length,
+    1,
+  )
+  a.links.refs.potential_connections = ['west']
+  const root = network.build([a, b, c]).find((r) => r.id === 'demo')
+  assert.deepEqual(
+    root.edges.map((e) => e.group),
+    ['Possible'],
+  )
+  assert.equal(root.edges[0].to.edges[0].group, 'Possible')
+  assert.ok(!JSON.stringify(graph([a], base)).includes('west'))
+})
+test('local maps and surveys exclude private, ambiguous, fenced and external links', () => {
+  const a = sample(
+    'demo',
+    'experiences: {surveys: ["[[trace.tml]]"]}',
+    '\n# Maps\n![map](Survey (A).jpg)\n![[hidden.pdf]]\n[[same.pdf]]\n[site](https://example.org/test.pdf)\n~~~\n[[draft.jpg]]\n~~~\n## Images\n[[photo.jpg]]',
+  )
+  const files = [
+    'trace.tml',
+    'Survey (A).jpg',
+    'private/hidden.pdf',
+    '1/same.pdf',
+    '2/same.pdf',
+    'draft.jpg',
+    'photo.jpg',
+  ].map((path) => ({ path }))
+  const [r] = network.build([a], files)
+  assert.deepEqual(
+    r.edges.map((e) => e.to.path),
+    ['Survey (A).jpg', 'trace.tml'],
+  )
+  assert.equal(r.missing, 3)
+})
+test('unresolved and private targets never become nodes', () => {
+  const a = sample('demo'),
+    b = sample('east', 'private: true')
+  a.links.refs.components = ['east', '[[no such note]]', 'demo']
+  const nodes = network.build([a, b])
+  assert.equal(nodes.length, 1)
+  assert.equal(nodes[0].edges.length, 0)
+})
+test('possible links survive editor save without modifying components', () => {
+  const a = fixture()[0],
+    b = fixture()[1]
+  const result = meta.plan(note().toString(), a, [a, b], {
+    'relationships.potential_connections': ['east'],
+  })
+  const r = inspect(Buffer.from(result.updated), 'Public/a.md', true)
+  assert.deepEqual(r.links.refs.potential_connections, ['east'])
+  assert.deepEqual(r.links.refs.components, [])
+})
+test('packaged explorer follows and returns from an entrance', async (t) => {
+  const { doc, click, wait } = await ui(t, true)
+  click('Explore')
+  await wait('Maps & surveys')
+  assert.equal(doc.querySelectorAll('svg path').length, 1)
+  click('Entrance')
+  await wait('Parent')
+  click('← Back')
+  await wait('Entrance')
+  click('Possible 0')
+  assert.equal(doc.querySelectorAll('.oe-node').length, 0)
+  click('Review')
+  await wait('2 eligible')
 })

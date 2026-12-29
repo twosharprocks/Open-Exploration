@@ -51,16 +51,26 @@ class Review extends Modal {
     c.replaceChildren()
     const status = el(c, 'p', 'Validating saved notes…')
     try {
-      const rows = await scan(this.root, this.folder, (i, n) => {
-        if (this.closed) throw Error()
-        status.textContent =
-          (exporting ? 'Rechecking ' : 'Reading ') + i + ' of ' + n + ' notes…'
-      })
+      const rows = await scan(
+        this.root,
+        this.folder,
+        (i, n) => {
+          if (this.closed) throw Error()
+          status.textContent =
+            (exporting ? 'Rechecking ' : 'Reading ') +
+            i +
+            ' of ' +
+            n +
+            ' notes…'
+        },
+        !!this.exploring,
+      )
       if (this.closed) return
       if (!exporting) {
         this.rows = rows
         this.picks.clear()
         this.page = 0
+        if (this.exploring) return require('./explorer').show(this, el, btn)
         if (this.startEditor) {
           this.startEditor = false
           return await edit(
@@ -146,6 +156,10 @@ class Review extends Modal {
     }
     for (const label of Object.keys(filters)) el(filter, 'option', label)
     filter.value = this.filter
+    btn(bar, 'Explore', () => {
+      this.exploring = true
+      this.load()
+    })
     btn(bar, 'Rescan & clear', () => this.load())
     el(
       c,
@@ -325,9 +339,20 @@ module.exports = class KarstLink extends Plugin {
       }
       this.active?.close()
       this.active = new Review(this.app, folder, focus)
-      this.active.startEditor = startEditor
+      this.active.exploring = startEditor === 'explore'
+      this.active.startEditor = startEditor === true
       this.active.open()
     }
+    this.addCommand({
+      id: 'explore',
+      name: 'Explore cave relationships',
+      callback: () => {
+        const file = this.app.workspace.getActiveFile()
+        if (file?.extension === 'md' && safeFolder(file.parent?.path))
+          open(file.parent.path, file.path, 'explore')
+        else open('1 - Published', undefined, 'explore')
+      },
+    })
     this.addCommand({
       id: 'review',
       name: 'Review and export published records',
@@ -365,6 +390,13 @@ module.exports = class KarstLink extends Plugin {
     })
     this.registerEvent(
       this.app.workspace.on('file-menu', (menu, file) => {
+        if (file instanceof TFolder && safeFolder(file.path))
+          menu.addItem((item) =>
+            item
+              .setTitle('Explore cave relationships')
+              .setIcon('git-fork')
+              .onClick(() => open(file.path, undefined, 'explore')),
+          )
         if (file instanceof TFolder && safeFolder(file.path))
           menu.addItem((item) =>
             item
