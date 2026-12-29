@@ -54,3 +54,6 @@ runs/
 !/obsidian-karstlink/map.js
 !/obsidian-karstlink/geo.js
 !/obsidian-karstlink/plan-demo.cjs
+!/obsidian-karstlink/tml.js
+!/obsidian-karstlink/survey.js
+!/obsidian-karstlink/survey-demo.cjs

@@ -347,6 +347,20 @@ module.exports = class KarstLink extends Plugin {
       this.active.open()
     }
     this.addCommand({
+      id: 'survey-3d',
+      name: 'Open 3D survey viewer',
+      callback: () => {
+        this.active?.close()
+        this.active = new (require('./survey').Survey)(
+          this.app,
+          this.app.workspace.getActiveFile()?.path,
+          el,
+          btn,
+        )
+        this.active.open()
+      },
+    })
+    this.addCommand({
       id: 'geography',
       name: 'Explore nearby caves and surveys',
       callback: () => {
@@ -403,6 +417,22 @@ module.exports = class KarstLink extends Plugin {
     })
     this.registerEvent(
       this.app.workspace.on('file-menu', (menu, file) => {
+        if (require('./tml').eligible(file.path))
+          menu.addItem((item) =>
+            item
+              .setTitle('Open 3D survey viewer')
+              .setIcon('box')
+              .onClick(() => {
+                this.active?.close()
+                this.active = new (require('./survey').Survey)(
+                  this.app,
+                  file.path,
+                  el,
+                  btn,
+                )
+                this.active.open()
+              }),
+          )
         if (file instanceof TFolder && safeFolder(file.path))
           menu.addItem((item) =>
             item

@@ -6,6 +6,26 @@ A desktop plugin for local review of cave systems, underground cavities and entr
 
 Unpack the plugin folder into your vault’s .obsidian/plugins directory. Confirm that openexploration-karstlink contains main.js, manifest.json and styles.css. Restart Obsidian and enable **OpenExploration KarstLink** in Settings → Community plugins. Changes to plugin files can sync with a shared vault. To remove it, disable the plugin and remove its folder. It stores no decisions in the vault.
 
+## Explore a TML survey in 3D
+
+Run **Open 3D survey viewer** from the command palette. Choose a local archive, or right-click an indexed TML file to open it directly. In the map and relationship graph, **3D survey** opens a single linked TML or offers the library. The library includes visible indexed TML files and direct files in the vault's **3 - Files** folder. Opening the viewer closes any review session. No survey is uploaded or rewritten.
+
+* Drag to orbit, Shift-drag to pan and scroll to zoom. With the viewport focused, arrow keys orbit and + or − zoom. **Fit** restores the full survey. **Plan** looks down with magnetic north up. **Profile** shows magnetic east horizontally and elevation vertically. **3D** restores the oblique view. Projection is orthographic with equal horizontal and vertical scales.
+* Choose a station or click a leg to inspect its endpoint. Follow the arrow buttons through the survey tree. **Centre station** recentres the view. Green to violet indicates increasing recorded depth within this start. Station labels are thinned to avoid overlap.
+* Each start has a separate coordinate frame and selector. The display reconstructs an unadjusted centreline. A dashed orange closure marks the difference between two endpoint positions. It contributes no measured length. Use the closure menu to inspect residuals. Overlap on screen does not imply a physical join. This is not a passage model, navigation tool or dive plan.
+
+### Reconstruction assumptions
+
+Version 0.5 supports the observed metre and magnetic subset of CaveFile ZIP archives containing one Data.xml member. File and expanded XML limits are each 4 MiB, with up to 5,000 survey rows. START defines local zero. REAL connects FromID to ID regardless of file order. Depth is positive down. For measured slope length L and change in station depth d, horizontal length is sqrt(L² − d²). Azimut is read clockwise in degrees from magnetic north. No declination, elevation datum, closure adjustment, widths or passage surfaces are inferred.
+
+The station depth controls elevation. DepthIn overrides are not interpreted and non-sentinel values are flagged. Nonzero inclinations, impossible lengths, excluded rows and unreachable descendants are skipped. CLOSURE rows only produce residuals when both endpoints are placed under the same start and the closure length is zero. Counts of exceptions cover the entire archive. Different starts cannot be overlaid without a reviewed transform.
+
+### Speleonaut development fixture
+
+Run **node survey-demo.cjs** to print a fictional openexploration.centreline/1 scene. Each start has a separate local frame in metres with axes magnetic east, magnetic north and up. Station XYZ is relative to that start, while depth retains the recorded value. Each leg is a directed pair of station IDs. Closure residuals are separate evidence. Never join them into the measured geometry. The synthetic test checks 45 known stations, 44 legs and one deliberately offset closure. It checks coordinate errors below 1e-8 m for the generated fixture, not field accuracy.
+
+This is a proposed interface, with no running Speleonaut integration or real-data scene export. A later reviewed derivative needs source rights, provenance, uncertainty, instrument corrections, magnetic reference, date, and a documented transform into the viewer's frame. The current viewer does not register a TML against KML or the geographic map.
+
 ## Map nearby caves and surveys
 
 Open a saved cave record and run **Explore nearby caves and surveys**. You can also right-click a public folder or choose **Map** in the relationship explorer. All processing stays on the desktop. The view uses a north-up distance grid and requests no external map tiles. Coordinates can be sensitive even when export is blocked. Check your screen before presenting or capturing it.
@@ -13,7 +33,7 @@ Open a saved cave record and run **Explore nearby caves and surveys**. You can a
 * Search by name, alias or ID. The red centre is the selected record. The two rings mark half and all of the search radius. Use + and − to change the radius from 25 m to 500 km. Drag to move the view. Recenter restores the selected origin. Panning leaves the search radius anchored to that origin.
 * Choose a marker or nearby record to centre on it. Use Back to return. The list also provides access to coincident markers. **Linked** includes records outside the radius and records with no position. Map checkboxes control the drawing only. Recorded links, explicit possibilities and shared-name leads have separate controls. Proximity creates no relationship.
 * **Geometry sources** finds records with linked KML, GPX or GeoJSON. Select a file in the local geometry menu to read it. **Fit geometry** sets the radius to show the file around the origin. If the note has no coordinates, the first geometry vertex becomes the labelled fallback origin. Check the source before interpreting any trace. A track may be on the surface. No lines between records represent measured passages.
-* Link a file under a Maps or Survey heading, or in experiences.surveys. The viewer reads one selected Obsidian-indexed file at a time. It supports KML points, LineStrings and gx tracks, GPX waypoints, routes and track segments, and GeoJSON points and lines in WGS84 longitude/latitude. Incomplete KML lines are skipped. External links, network layers, polygons, compressed archives and TML shot reconstruction are outside this version. The limit is 4 MiB and 50,000 vertices per file.
+* Link a file under a Maps or Survey heading, or in experiences.surveys. The viewer reads one selected Obsidian-indexed file at a time. It supports KML points, LineStrings and gx tracks, GPX waypoints, routes and track segments, and GeoJSON points and lines in WGS84 longitude/latitude. Incomplete KML lines are skipped. External links, network layers, polygons, compressed archives and TML shot reconstruction are outside the geographic layer. Use the separate 3D viewer for TML. The limit is 4 MiB and 50,000 vertices per file.
 * Use **Relationships** for other attachments and **Refresh** to reread notes. No local map state is saved or added to RDF. Distances are approximate surface distances on a sphere. This view is unsuitable for navigation, dive planning or assessing safe access.
 
 ## Proposed Speleonaut plan interface

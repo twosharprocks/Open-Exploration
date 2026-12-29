@@ -583,3 +583,97 @@ test('packaged map reads only a selected file, then can navigate to a neighbour'
   click('Relationships')
   await wait('Maps & surveys')
 })
+const tml = require('./tml')
+const demo3 = require('./survey-demo.cjs')
+test('round trip synthetic archive recovers every known 3D station and gap', () => {
+  const data = tml.solve(tml.parse(tml.unpack(demo3.archive()), Parser))
+  const scene = tml.scene(data.parts[0])
+  assert.equal(scene.legs.length, 44)
+  assert.equal(scene.closureResiduals.length, 1)
+  for (const s of scene.stations) {
+    const [x, y, d] = demo3.stations[s.id]
+    assert.ok(Math.hypot(s.xyz[0] - x, s.xyz[1] - y, s.xyz[2] + d) < 1e-8)
+  }
+  assert.ok(Math.abs(scene.closureResiduals[0].error - Math.sqrt(2)) < 1e-8)
+})
+test('invalid archives and private paths rejected', () => {
+  for (const p of [
+    '../file.tml',
+    'Private/data.tml',
+    '2 - Unpublished/x.tml',
+    'C:/a.tml',
+    'file.zip',
+  ])
+    assert.ok(!tml.eligible(p))
+  const z = demo3.archive()
+  z[42] ^= 20
+  assert.throws(() => tml.unpack(z))
+  assert.throws(() => tml.unpack(Buffer.alloc(100)))
+  const xml = tml.unpack(demo3.archive())
+  for (const invalid of [
+    '<!DOCTYPE CaveFile>' + xml,
+    xml.replace('<unit>m', '<unit>ft'),
+    xml.replace('<ID>0', '<ID>not-a-number'),
+  ])
+    assert.throws(() => tml.parse(invalid, Parser))
+})
+test('excluded legs cannot bridge missing geometry, and starts remain independent', () => {
+  const [start, a, b] = demo3.rows()
+  const rows = [
+    b,
+    { ...a, excluded: true },
+    start,
+    { ...start, id: 4 },
+    { ...start, id: 5, from: 0, target: 4, type: 'CLOSURE' },
+  ]
+  const data = tml.solve(rows)
+  assert.deepEqual(
+    data.parts.map((p) => p.stations.length),
+    [1, 1],
+  )
+  assert.equal(data.unresolved, 1)
+  assert.equal(data.omitted, 1)
+  assert.equal(data.excluded, 1)
+  assert.throws(() => tml.solve([start, start]))
+})
+test('out of order, impossible and inclined legs', () => {
+  const [start, a, b] = demo3.rows()
+  const data = tml.solve([b, start, a])
+  assert.deepEqual(
+    data.parts[0].stations.map((s) => s.id),
+    [0, 1, 2],
+  )
+  assert.equal(tml.solve([start, { ...a, length: 1 }, b]).omitted, 2)
+  assert.equal(tml.solve([start, { ...a, inclination: 2 }, b]).omitted, 2)
+})
+test('packaged 3D command loads local survey, switches views and inspects branches', async (t) => {
+  const { plugin, doc, dir, click, wait } = await ui(t, true)
+  const folder = path.join(dir, '..', '3 - Files')
+  await fs.mkdir(folder)
+  await fs.writeFile(path.join(folder, 'demo.tml'), demo3.archive())
+  plugin.app.workspace.getActiveFile = () => null
+  plugin.commands['survey-3d']()
+  await wait('Choose a TML')
+  const picker = doc.querySelector('[aria-label="TML survey"]')
+  picker.selectedIndex = 1
+  await picker.onchange()
+  assert.equal(doc.querySelectorAll('[data-leg]').length, 44)
+  assert.equal(doc.querySelectorAll('[data-gap]').length, 1)
+  const station = doc.querySelector('[aria-label="Station"]')
+  station.value = '3'
+  station.onchange()
+  await wait('19 →')
+  click('19 →')
+  assert.equal(station.value, '19')
+  const get = () => doc.querySelector('[data-leg="19"]').getAttribute('y2')
+  click('Plan')
+  const plan = get()
+  click('Profile')
+  assert.notEqual(get(), plan)
+  click('3D')
+  click('Centre station')
+  assert.equal(
+    doc.querySelector('circle[data-id="19"]').getAttribute('cx'),
+    '290',
+  )
+})

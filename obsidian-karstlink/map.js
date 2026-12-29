@@ -204,6 +204,9 @@ function show(modal, el, btn) {
       [active.links.region, fmt(active.kind)].filter(Boolean).join(' · '),
       'oe-hint',
     )
+    btn(top, '3D survey', () =>
+      require('./survey').linked(modal, active, el, btn),
+    )
     btn(top, 'Open note', async () => {
       const f = app.vault.getFileByPath(active.file)
       if (!f) return new Notice('Refresh to find the record.')

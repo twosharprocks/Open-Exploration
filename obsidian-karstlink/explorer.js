@@ -131,6 +131,9 @@ function show(modal, el, btn) {
       modal.exploring = 'map'
       require('./map').show(modal, el, btn)
     })
+    btn(heading, '3D survey', () =>
+      require('./survey').linked(modal, current, el, btn),
+    )
     btn(heading, 'Open note', async () => {
       const file = app.vault.getFileByPath(current.file)
       if (!file) return new Notice('Record unavailable. Refresh the graph.')
@@ -209,6 +212,11 @@ function show(modal, el, btn) {
           '',
           async () => {
             if (!file) return go(to)
+            if (require('./tml').eligible(file)) {
+              modal.close()
+              new (require('./survey').Survey)(app, file, el, btn).open()
+              return
+            }
             if (app.vault.getFileByPath(file) !== to)
               return new Notice('File changed. Refresh the graph.')
             try {
